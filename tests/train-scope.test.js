@@ -119,10 +119,15 @@ test('Без вивчених слів головний екран підказ�
   assert.match(container.innerHTML, /Вивчених слів ще немає/);
 });
 
-test('Синоніми в картці помітні: більший шрифт і власний фон', async () => {
+test('Синоніми в картці: окремі чипи кольору, похідного від акценту, з обведенням', async () => {
   const html = require('fs').readFileSync(require('path').join(__dirname, '..', 'index.html'), 'utf8');
-  const css = /\.study-synonyms \{[^}]*\}/.exec(html)[0];
-  assert.match(css, /font-size:\s*0\.95rem/);
-  assert.match(css, /background:\s*var\(--bg-elevated\)/);
-  assert.match(html, /\.study-synonyms strong \{[^}]*font-size:\s*1\.1rem/);
+  const chip = /\.syn-chip \{[^}]*\}/.exec(html)[0];
+  assert.match(chip, /font-size:\s*1\.1rem/);
+  assert.match(chip, /color:\s*var\(--syn\)/);
+  assert.match(chip, /background:\s*var\(--syn-soft\)/);
+  assert.match(chip, /border:\s*1\.5px solid var\(--syn-border\)/);
+  assert.match(html, /--syn:\s*oklch\([^)]*calc\(var\(--accent-h\) \+ 150\)/);
+  assert.doesNotMatch(chip, /bg-elevated/);
+  // кожен синонім — окремий чип
+  assert.match(html, /w\.syn\.map\(x => `<span class="syn-chip">\$\{escapeHtml\(x\)\}<\/span>`\)\.join\(''\)/);
 });

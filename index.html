@@ -42,6 +42,10 @@
   --on-danger: #ffffff;
   --warning: #8a5010;
   --warning-soft: #f8f1e4;
+  /* Синоніми: відтінок = акцент + 150° (гармонійний контраст до обраної теми) */
+  --syn: oklch(0.420 0.110 calc(var(--accent-h) + 150));
+  --syn-soft: oklch(0.955 0.028 calc(var(--accent-h) + 150));
+  --syn-border: oklch(0.560 0.105 calc(var(--accent-h) + 150));
   --success: #296d46;
   --success-soft: #e8f3ec;
 
@@ -80,6 +84,7 @@
     --accent: oklch(0.692 0.059 var(--accent-h)); --accent-hover: oklch(0.769 0.059 var(--accent-h)); --accent-contrast: oklch(0.200 0.008 var(--accent-h)); --accent-soft: oklch(0.295 0.021 var(--accent-h));
     --border: oklch(0.356 0.011 var(--accent-h)); --border-subtle: oklch(0.300 0.009 var(--accent-h));
     --danger: #e5847c; --danger-soft: #2e1d1a; --on-success: #10241a; --on-danger: #2a1512; --warning: #d9a441; --warning-soft: #2e2415;
+    --syn: oklch(0.830 0.095 calc(var(--accent-h) + 150)); --syn-soft: oklch(0.300 0.045 calc(var(--accent-h) + 150)); --syn-border: oklch(0.660 0.095 calc(var(--accent-h) + 150));
     --success: #86d9a5; --success-soft: #1c2a22;
     --st-new: #8d8373; --st-learn: #d9a441; --st-know: #7fb0c2; --st-master: #7ba891;
     --shadow: 0 8px 24px rgba(0, 0, 0, 0.45);
@@ -92,6 +97,7 @@
   --accent: oklch(0.692 0.059 var(--accent-h)); --accent-hover: oklch(0.769 0.059 var(--accent-h)); --accent-contrast: oklch(0.200 0.008 var(--accent-h)); --accent-soft: oklch(0.295 0.021 var(--accent-h));
   --border: oklch(0.356 0.011 var(--accent-h)); --border-subtle: oklch(0.300 0.009 var(--accent-h));
   --danger: #e5847c; --danger-soft: #2e1d1a; --on-success: #10241a; --on-danger: #2a1512; --warning: #d9a441; --warning-soft: #2e2415;
+    --syn: oklch(0.830 0.095 calc(var(--accent-h) + 150)); --syn-soft: oklch(0.300 0.045 calc(var(--accent-h) + 150)); --syn-border: oklch(0.660 0.095 calc(var(--accent-h) + 150));
   --success: #86d9a5; --success-soft: #1c2a22;
   --st-new: #8d8373; --st-learn: #d9a441; --st-know: #7fb0c2; --st-master: #7ba891;
   --shadow: 0 8px 24px rgba(0, 0, 0, 0.45);
@@ -275,8 +281,9 @@ svg.icon { width: 20px; height: 20px; stroke: currentColor; stroke-width: 1.8; f
 .study-meaning-row, .study-def-row { display:flex; align-items:flex-start; justify-content:space-between; gap:12px; }
 .study-meaning-row .study-meaning, .study-def-row .study-def { flex:1; min-width:0; }
 .study-def { font-family: var(--font-fr); font-size: 0.98rem; line-height: 1.5; color: var(--text-muted); margin-bottom: 12px; padding-left: 10px; border-left: 2px solid var(--border); }
-.study-synonyms { display:flex; flex-wrap:wrap; align-items:baseline; gap:4px 10px; margin:0 0 14px; padding:10px 14px; border-radius:var(--radius); background:var(--bg-elevated); font-size:0.95rem; color:var(--text-muted); }
-.study-synonyms strong { font-family:var(--font-fr); font-size:1.1rem; font-weight:600; color:var(--text-main); }
+.study-synonyms { display:flex; flex-wrap:wrap; align-items:center; gap:8px; margin:0 0 14px; padding:2px 0; }
+.study-syn-label { font-size:var(--fs-small); font-weight:600; letter-spacing:0.04em; text-transform:uppercase; color:var(--syn); margin-right:2px; }
+.syn-chip { font-family:var(--font-fr); font-size:1.1rem; font-weight:600; line-height:1.3; color:var(--syn); background:var(--syn-soft); border:1.5px solid var(--syn-border); border-radius:8px; padding:3px 12px; }
 .topic-bar { margin:2px 0 16px; }
 .topic-bar-label { display:flex; align-items:center; gap:6px; margin-bottom:8px; font-size:var(--fs-small); font-weight:600; color:var(--text-muted); }
 .topic-bar-label .icon { width:16px; height:16px; }
@@ -2962,7 +2969,7 @@ svg.icon { width: 20px; height: 20px; stroke: currentColor; stroke-width: 1.8; f
               : `<div class="study-meaning">${escapeHtml(getPromptText(w))}</div>`}
             ${showBothUkAndDef ? `<div class="study-def-row"><div class="study-def">${escapeHtml(w.def)}</div>${speakerBtnHtml(w.def, 'Озвучити значення')}</div>` : ''}
             ${w.ex ? `<div class="study-example"><div><div>${highlightBracketExample(w.ex)}</div>${w.context_translation ? `<div style="font-family:var(--font-fr); font-size:0.85rem; color:var(--text-muted); margin-top:4px;">${escapeHtml(w.context_translation)}</div>` : ''}</div>${speakerBtnHtml(w.ex)}</div>` : ''}
-            ${w.syn && w.syn.length ? `<div class="study-synonyms">Синоніми: <strong>${escapeHtml(w.syn.join(', '))}</strong></div>` : ''}
+            ${w.syn && w.syn.length ? `<div class="study-synonyms"><span class="study-syn-label">Синоніми</span>${w.syn.map(x => `<span class="syn-chip">${escapeHtml(x)}</span>`).join('')}</div>` : ''}
             <div class="grade-grid">
               <button type="button" class="grade-btn grade-again" data-g="again"><span class="g-name">1 · Знову</span><span class="g-time">${previewNextInterval(w, 'again').label}</span></button>
               <button type="button" class="grade-btn grade-hard" data-g="hard"><span class="g-name">2 · Важко</span><span class="g-time">${previewNextInterval(w, 'hard').label}</span></button>
