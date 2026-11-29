@@ -53,7 +53,7 @@ test('Serif лише для французького та заголовків, 
   for (const s of ['.greeting-title', '.card-title', '.due-number', '.due-label']) {
     assert.match(rule(s), /font-family: var\(--font-fr\)/, `${s} має бути serif`);
   }
-  for (const s of ['.nav-tab', '.topic-focus-select', '.stat-lbl', '.card-caption', '.mode-desc']) {
+  for (const s of ['.nav-tab', '.topic-bar-label', '.stat-lbl', '.card-caption', '.mode-desc']) {
     assert.ok(!/font-family: var\(--font-fr\)/.test(rule(s)), `${s} не має бути serif`);
   }
 });
@@ -254,11 +254,11 @@ test('На кнопках немає «(Enter)»: на телефоні клав
 });
 
 test('Шапка й початок головної мають відступи, а не злипаються', () => {
-  assert.match(rule('.topic-focus-bar'), /margin-bottom: 18px/, 'поле теми впритул до картки');
+  assert.match(rule('.topic-bar'), /margin:2px 0 16px/, 'ряд тем впритул до картки');
   assert.match(rule('.greeting-block'), /margin-bottom: 14px/, 'привітання впритул до поля теми');
   // Порядок: спершу вітаємо, потім пропонуємо вибір теми — інакше фільтр стоїть перед «ким і навіщо»
   const dash = HTML.slice(HTML.indexOf('function renderStudyDashboard'), HTML.indexOf('function startMode'));
-  assert.ok(dash.indexOf('greeting-block') < dash.indexOf('topic-focus-bar'), 'поле теми має бути ПІД привітанням');
+  assert.ok(dash.indexOf('greeting-block') < dash.indexOf('topic-bar'), 'поле теми має бути ПІД привітанням');
   const gap = /gap: (\d+)px/.exec(rule('.app-header'));
   assert.ok(gap && Number(gap[1]) >= 16, 'логотип і перемикачі в шапці надто близько');
   // Підпис автора ховаємо на всіх телефонах: він і робив шапку тісною

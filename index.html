@@ -275,7 +275,19 @@ svg.icon { width: 20px; height: 20px; stroke: currentColor; stroke-width: 1.8; f
 .study-meaning-row, .study-def-row { display:flex; align-items:flex-start; justify-content:space-between; gap:12px; }
 .study-meaning-row .study-meaning, .study-def-row .study-def { flex:1; min-width:0; }
 .study-def { font-family: var(--font-fr); font-size: 0.98rem; line-height: 1.5; color: var(--text-muted); margin-bottom: 12px; padding-left: 10px; border-left: 2px solid var(--border); }
-.study-synonyms { font-size: 0.85rem; color: var(--text-muted); margin-bottom: 12px; }
+.study-synonyms { display:flex; flex-wrap:wrap; align-items:baseline; gap:4px 10px; margin:0 0 14px; padding:10px 14px; border-radius:var(--radius); background:var(--bg-elevated); font-size:0.95rem; color:var(--text-muted); }
+.study-synonyms strong { font-family:var(--font-fr); font-size:1.1rem; font-weight:600; color:var(--text-main); }
+.topic-bar { margin:2px 0 16px; }
+.topic-bar-label { display:flex; align-items:center; gap:6px; margin-bottom:8px; font-size:var(--fs-small); font-weight:600; color:var(--text-muted); }
+.topic-bar-label .icon { width:16px; height:16px; }
+.topic-chips { display:flex; gap:8px; overflow-x:auto; padding:2px 16px 6px 0; scrollbar-width:none; -webkit-overflow-scrolling:touch; mask-image:linear-gradient(to right, #000 calc(100% - 24px), transparent); -webkit-mask-image:linear-gradient(to right, #000 calc(100% - 24px), transparent); }
+.topic-chips::-webkit-scrollbar { display:none; }
+.topic-chips .filter-chip { flex:0 0 auto; white-space:nowrap; margin-bottom:0; }
+.scope-toggle { display:flex; gap:4px; padding:4px; margin-bottom:8px; border-radius:var(--radius-pill); background:var(--bg-elevated); }
+.scope-btn { flex:1; min-height:44px; display:inline-flex; align-items:center; justify-content:center; gap:8px; padding:0 12px; border:0; border-radius:var(--radius-pill); background:transparent; color:var(--text-muted); font:inherit; font-size:var(--fs-small); font-weight:600; cursor:pointer; }
+.scope-btn b { font-weight:700; }
+.scope-btn[aria-pressed="true"] { background:var(--bg-card); color:var(--accent); box-shadow:0 1px 3px rgba(0,0,0,.12); }
+.scope-note { margin:0 0 14px; font-size:var(--fs-small); color:var(--text-muted); }
 .study-example { font-family: var(--font-fr); font-size: 1.05rem; line-height: 1.45; padding: 12px 14px; background: var(--bg-elevated); border-radius: var(--radius); margin-bottom: 14px; display: flex; align-items: center; justify-content: space-between; gap: 12px; }
 /* Цільове слово в прикладі: м'яка акцентна плашка замість помаранчевого підкреслення зошита */
 .hl-word { background: var(--accent-soft); color: var(--accent); font-weight: 700; border-radius: var(--radius-bar); padding: 1px 5px; }
@@ -691,7 +703,7 @@ svg.icon { width: 20px; height: 20px; stroke: currentColor; stroke-width: 1.8; f
   
   const defaultState = () => ({ 
     words: [], 
-    settings: { langMode: 'UK_FR', newLimit: 10, voiceURI: '', theme: 'auto', accent: 'forest', focusTopic: 'all', choiceDir: 'random', profileName: '', autoNext: true, tempo: 'standard', wordsView: 'full', roundSize: 10 },
+    settings: { langMode: 'UK_FR', newLimit: 10, voiceURI: '', theme: 'auto', accent: 'forest', focusTopic: 'all', focusTopics: null, trainScope: 'review', choiceDir: 'random', profileName: '', autoNext: true, tempo: 'standard', wordsView: 'full', roundSize: 10 },
     stats: { streak: 0, lastStudyDate: '', dailyDate: todayStr(), answersToday: 0, newLearnedToday: 0, blitzBest: 0, days: {} } 
   });
   let state = defaultState();
@@ -1836,10 +1848,32 @@ svg.icon { width: 20px; height: 20px; stroke: currentColor; stroke-width: 1.8; f
   }
 
   const DAY_MS = 86400000; const MIN_MS = 60000;
+  /* Теми, на яких фокус: порожній список = усі теми. Старе налаштування focusTopic (одна тема) читається як список з однієї. */
+  function focusTopicsList() {
+    const st = state.settings || {};
+    if (Array.isArray(st.focusTopics)) return st.focusTopics;
+    return (st.focusTopic && st.focusTopic !== 'all') ? [st.focusTopic] : [];
+  }
+  function setFocusTopics(list) {
+    const uniq = Array.from(new Set(list));
+    state.settings.focusTopics = uniq;
+    state.settings.focusTopic = uniq.length === 1 ? uniq[0] : 'all'; // старе поле тримаємо в синхроні
+  }
   function getActiveWordsPool() {
-    return (!state.settings.focusTopic || state.settings.focusTopic === 'all')
-      ? state.words
-      : state.words.filter(w => w.src === state.settings.focusTopic);
+    const topics = focusTopicsList();
+    return topics.length === 0 ? state.words : state.words.filter(w => topics.includes(w.src));
+  }
+  /* Які слова беруть режими тренування (не «Картки»): лише вже бачені чи разом із новими.
+     Початково лише вивчені: режими закріплюють знайоме, а не показують слова, яких учень ще не вчив. */
+  function trainScope() { return state.settings && state.settings.trainScope === 'all' ? 'all' : 'review'; }
+  function getTrainingPool() {
+    const pool = getActiveWordsPool();
+    return trainScope() === 'all' ? pool : pool.filter(w => w.r > 0);
+  }
+  /* Хибні варіанти беремо з того ж пулу, а якщо слів замало, то з усіх слів обраних тем */
+  function getDistractorPool() {
+    const tp = getTrainingPool();
+    return tp.length >= 5 ? tp : getActiveWordsPool();
   }
   function getWordStatus(word) {
     if (!word.r || word.r === 0) return 'new';
@@ -1945,7 +1979,7 @@ svg.icon { width: 20px; height: 20px; stroke: currentColor; stroke-width: 1.8; f
   }
 
   function pickStudyWords(count = roundSize(), filterFn = null) {
-    const pool = filterFn ? getActiveWordsPool().filter(filterFn) : getActiveWordsPool().slice();
+    const pool = filterFn ? getTrainingPool().filter(filterFn) : getTrainingPool().slice();
     const now = Date.now();
     return [...shuffle(pool.filter(w => w.r > 0 && w.due <= now)), ...pool.filter(w => w.r === 0), ...shuffle(pool.filter(w => w.r > 0 && w.due > now))].slice(0, count);
   }
@@ -2653,11 +2687,13 @@ svg.icon { width: 20px; height: 20px; stroke: currentColor; stroke-width: 1.8; f
       return;
     }
     const availableTopics = Array.from(new Set(state.words.map(w => w.src).filter(Boolean))).sort();
-    if (state.settings.focusTopic !== 'all' && !availableTopics.includes(state.settings.focusTopic)) {
-      state.settings.focusTopic = 'all';
-    }
-    const currentFocus = state.settings.focusTopic || 'all';
+    const focusNow = focusTopicsList();
+    const focusClean = focusNow.filter(t => availableTopics.includes(t));
+    if (focusClean.length !== focusNow.length || focusClean.length === availableTopics.length) setFocusTopics(focusClean.length === availableTopics.length ? [] : focusClean);
+    const focusSel = focusTopicsList();
     const pool = getActiveWordsPool();
+    const reviewN = pool.filter(w => w.r > 0).length;
+    const scopeNow = trainScope();
     const queues = getDueAndNewQueues();
     const counts = { new:0, learn:0, know:0, master:0 };
     pool.forEach(w => counts[getWordStatus(w)]++);
@@ -2680,13 +2716,12 @@ svg.icon { width: 20px; height: 20px; stroke: currentColor; stroke-width: 1.8; f
         <h2 class="greeting-title">Bonjour${userGreetingName() ? ', ' + escapeHtml(userGreetingName()) : ''}</h2>
         <p class="greeting-sub">${escapeHtml(sessionInvite())}</p>
       </div>
-      <div class="topic-focus-bar">
-        ${icon('folder')}
-        <label for="selDashboardTopic" class="visually-hidden">Фокус на темі</label>
-        <select id="selDashboardTopic" class="topic-focus-select">
-          <option value="all" ${currentFocus === 'all' ? 'selected' : ''}>Усі теми разом (${state.words.length} ${ukPlural(state.words.length, 'слово', 'слова', 'слів')})</option>
-          ${availableTopics.map(t => { const n = state.words.filter(w => w.src === t).length; return `<option value="${escapeHtml(t)}" ${currentFocus === t ? 'selected' : ''}>${escapeHtml(t)} (${n} ${ukPlural(n, 'слово', 'слова', 'слів')})</option>`; }).join('')}
-        </select>
+      <div class="topic-bar" role="group" aria-label="Теми для тренування">
+        <div class="topic-bar-label">${icon('folder')}<span>Теми</span></div>
+        <div class="topic-chips" id="topicChips">
+          <button type="button" class="filter-chip" data-topic="" aria-pressed="${focusSel.length === 0}">Усі · ${state.words.length}</button>
+          ${availableTopics.map(t => { const n = state.words.filter(w => w.src === t).length; return `<button type="button" class="filter-chip" data-topic="${escapeHtml(t)}" aria-pressed="${focusSel.includes(t)}">${escapeHtml(t)} · ${n}</button>`; }).join('')}
+        </div>
       </div>
 
       <section class="panel-card" style="margin-bottom:16px;">
@@ -2734,21 +2769,42 @@ svg.icon { width: 20px; height: 20px; stroke: currentColor; stroke-width: 1.8; f
           <h2 class="card-title">Навчальні режими</h2>
           <span class="pill-badge">${MODES_META.length} форматів</span>
         </div>
+        <div class="scope-toggle" role="group" aria-label="Які слова тренуємо в режимах">
+          <button type="button" class="scope-btn" data-scope="review" aria-pressed="${scopeNow === 'review'}"><span>Вивчені</span><b>${reviewN}</b></button>
+          <button type="button" class="scope-btn" data-scope="all" aria-pressed="${scopeNow === 'all'}"><span>Вивчені + нові</span><b>${pool.length}</b></button>
+        </div>
+        <p class="scope-note">${scopeNow === 'review' && reviewN === 0 ? 'Вивчених слів ще немає. Познайомся з ними в «Картках».' : 'Режими беруть слова з обраних тем. «Картки» працюють за розкладом.'}</p>
         <div class="modes-grid">
           ${MODES_META.map(m => `<button type="button" class="mode-tile" data-mode="${m.id}"><div class="mode-icon-box">${icon(m.id)}</div><div><div class="mode-title">${m.name}</div><div class="mode-desc">${m.desc}</div></div></button>`).join('')}
         </div>
       </section>
     `;
-    container.querySelector('#selDashboardTopic').addEventListener('change', e => {
-      state.settings.focusTopic = e.target.value;
+    container.querySelectorAll('#topicChips [data-topic]').forEach(btn => btn.addEventListener('click', () => {
+      const t = btn.dataset.topic;
+      const cur = focusTopicsList();
+      if (!t) setFocusTopics([]);
+      else setFocusTopics(cur.includes(t) ? cur.filter(x => x !== t) : cur.concat(t));
+      saveLocalStats();
+      const bar = container.querySelector('#topicChips');
+      const sl = bar ? bar.scrollLeft : 0;
+      renderStudyDashboard(container);
+      const nb = container.querySelector('#topicChips');
+      if (nb) nb.scrollLeft = sl; // щоб ряд не «стрибав» на початок після вибору
+    }));
+    container.querySelectorAll('.scope-btn').forEach(btn => btn.addEventListener('click', () => {
+      state.settings.trainScope = btn.dataset.scope === 'all' ? 'all' : 'review';
       saveLocalStats();
       renderStudyDashboard(container);
-    });
+    }));
     container.querySelector('#btnMainReview').addEventListener('click', () => startMode('cards'));
     container.querySelectorAll('.mode-tile').forEach(btn => btn.addEventListener('click', () => startMode(btn.dataset.mode)));
   }
 
   function startMode(modeId, restoredState = null) {
+    if (!restoredState && modeId !== 'cards' && getTrainingPool().length === 0) {
+      showToast(trainScope() === 'review' ? 'Вивчених слів ще немає: познайомся з ними в «Картках» або обери «Вивчені + нові»' : 'У вибраних темах немає слів');
+      return;
+    }
     cleanupSession();
     const main = document.getElementById('mainView');
     if (!main) return;
@@ -2984,7 +3040,7 @@ svg.icon { width: 20px; height: 20px; stroke: currentColor; stroke-width: 1.8; f
     function setup() {
       syncSession();
       const w = qs[idx];
-      const dis = shuffle(getActiveWordsPool().filter(x => x.id !== w.id)).slice(0, 3);
+      const dis = shuffle(getDistractorPool().filter(x => x.id !== w.id)).slice(0, 3);
       opts = shuffle([w, ...dis]);
       ansd = false;
       render(w);
@@ -3479,7 +3535,7 @@ svg.icon { width: 20px; height: 20px; stroke: currentColor; stroke-width: 1.8; f
       } else {
         const bracketMatch = String(w.ex || '').match(/\[(.+?)\]/);
         const correctForm = bracketMatch ? bracketMatch[1].trim() : getContextOptionText(w.fr);
-        const otherWords = shuffle(getActiveWordsPool().filter(x => x.id !== w.id)).slice(0, 3);
+        const otherWords = shuffle(getDistractorPool().filter(x => x.id !== w.id)).slice(0, 3);
         const dList = otherWords.map(o => {
           const m = String(o.ex || '').match(/\[(.+?)\]/);
           return { text: m ? m[1].trim() : getContextOptionText(o.fr), isCorrect: false };
@@ -3591,7 +3647,7 @@ svg.icon { width: 20px; height: 20px; stroke: currentColor; stroke-width: 1.8; f
       syncSession();
       const w = qs[idx];
       tSyn = w.syn[0];
-      const dp = getActiveWordsPool().filter(x => x.id !== w.id).map(x => (x.syn && x.syn[0]) ? x.syn[0] : getTestableFr(x.fr)).filter(s => s.toLowerCase() !== tSyn.toLowerCase());
+      const dp = getDistractorPool().filter(x => x.id !== w.id).map(x => (x.syn && x.syn[0]) ? x.syn[0] : getTestableFr(x.fr)).filter(s => s.toLowerCase() !== tSyn.toLowerCase());
       opts = shuffle([tSyn, ...shuffle(Array.from(new Set(dp))).slice(0, 3)]);
       ansd = false;
       render(w);
@@ -3715,7 +3771,7 @@ svg.icon { width: 20px; height: 20px; stroke: currentColor; stroke-width: 1.8; f
    * 8. РЕЖИМ БЛІЦ
    * ========================================================= */
   function runBlitzMode(container) {
-    const pool = getActiveWordsPool();
+    const pool = getTrainingPool();
     if (pool.length < 2) { showToast('Недостатньо слів для Бліцу'); exitToDashboard(); return; }
     let time = 60; let score = 0; const results = []; let cur = null;
     function next() {
@@ -3793,7 +3849,7 @@ svg.icon { width: 20px; height: 20px; stroke: currentColor; stroke-width: 1.8; f
   }
   function generateCrosswordPuzzle() {
     const GRID_SIZE = 12;
-    const candidates = shuffle(getActiveWordsPool()).map(w => extractCrosswordEntry(w)).filter(Boolean);
+    const candidates = shuffle(getTrainingPool()).map(w => extractCrosswordEntry(w)).filter(Boolean);
     const grid = Array.from({ length: GRID_SIZE }, () => new Array(GRID_SIZE).fill(null));
     const placed = [];
     function canPlace(str, r, c, dir) {
@@ -4435,8 +4491,8 @@ svg.icon { width: 20px; height: 20px; stroke: currentColor; stroke-width: 1.8; f
         savePendingProgress();
 
         state.words = state.words.filter(w => w.src !== deletedTopic);
-        if (state.settings.focusTopic === deletedTopic) {
-          state.settings.focusTopic = 'all';
+        if (focusTopicsList().includes(deletedTopic)) {
+          setFocusTopics(focusTopicsList().filter(t => t !== deletedTopic));
         }
         wordFilterSrc = 'all';
         confirmingTopicDelete = false;
