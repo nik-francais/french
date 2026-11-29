@@ -544,6 +544,7 @@ svg.icon { width: 20px; height: 20px; stroke: currentColor; stroke-width: 1.8; f
 .word-badges-row { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; margin-top: 2px; }
 .badge { font-size: 0.72rem; font-family: var(--font-mono); padding: 3px 10px; border-radius: var(--radius-pill); background: var(--bg-elevated); color: var(--text-muted); }
 .word-meaning { font-family: var(--font-fr); font-size: 0.98rem; color: var(--accent); font-weight: 600; }
+.word-actions-group { display:flex; gap:6px; align-items:center; flex-wrap:wrap; flex:1 1 100%; }
 .word-item-actions { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding-top: 8px; border-top: 1px dashed var(--border-subtle); font-size: 0.78rem; color: var(--text-muted); flex-wrap: wrap; }
 .inline-confirm { display: inline-flex; align-items: center; gap: 6px; }
 
@@ -743,7 +744,8 @@ svg.icon { width: 20px; height: 20px; stroke: currentColor; stroke-width: 1.8; f
       r: Number(row.r) || 0,
       l: Number(row.l) || 0,
       due: Number(row.due) || 0,
-      t: Number(row.t) || 0
+      t: Number(row.t) || 0,
+      hidden: row.hidden === true
     };
   }
 
@@ -1653,7 +1655,7 @@ svg.icon { width: 20px; height: 20px; stroke: currentColor; stroke-width: 1.8; f
   // Усі картки, що чекали, закрито? Рахуємо по всьому словнику, а не по обраній темі.
   function noMoreDueCards() {
     const now = Date.now();
-    return !state.words.some(w => w.r > 0 && w.due && w.due <= now);
+    return !state.words.some(w => !w.hidden && w.r > 0 && w.due && w.due <= now);
   }
 
   /* Серія: скільки днів поспіль були відповіді. День ще не скінчився, тож серія,
@@ -1848,6 +1850,28 @@ svg.icon { width: 20px; height: 20px; stroke: currentColor; stroke-width: 1.8; f
   }
 
   const DAY_MS = 86400000; const MIN_MS = 60000;
+  /* Приховані слова лишаються в словнику, але не беруть участі в навчанні: ні в чергах, ні в режимах, ні в підрахунках */
+  function visibleWords() { return state.words.filter(w => !w.hidden); }
+  async function setWordHidden(word, flag) {
+    const prev = Boolean(word.hidden);
+    word.hidden = Boolean(flag);
+    saveLocalStats();
+    if (!word.dbId) return true;
+    try {
+      const { data, error } = await sbClient.from('cards').update({ hidden: Boolean(flag) }).eq('id', word.dbId).select('id');
+      if (error || !data || data.length === 0) {
+        word.hidden = prev; saveLocalStats();
+        console.error('[cloud] приховування слова', error);
+        showToast(error && /hidden/i.test(String(error.message || '')) ? 'Приховування ще не ввімкнене в базі: напиши викладачеві.' : 'Не вдалося змінити слово. Перевір зв’язок і спробуй ще раз.');
+        return false;
+      }
+      return true;
+    } catch (err) {
+      word.hidden = prev; saveLocalStats();
+      showToast('Не вдалося змінити слово. Перевір зв’язок і спробуй ще раз.');
+      return false;
+    }
+  }
   /* Теми, на яких фокус: порожній список = усі теми. Старе налаштування focusTopic (одна тема) читається як список з однієї. */
   function focusTopicsList() {
     const st = state.settings || {};
@@ -1861,7 +1885,8 @@ svg.icon { width: 20px; height: 20px; stroke: currentColor; stroke-width: 1.8; f
   }
   function getActiveWordsPool() {
     const topics = focusTopicsList();
-    return topics.length === 0 ? state.words : state.words.filter(w => topics.includes(w.src));
+    const live = visibleWords();
+    return topics.length === 0 ? live : live.filter(w => topics.includes(w.src));
   }
   /* Які слова беруть режими тренування (не «Картки»): лише вже бачені чи разом із новими.
      Початково лише вивчені: режими закріплюють знайоме, а не показують слова, яких учень ще не вчив. */
@@ -2664,7 +2689,7 @@ svg.icon { width: 20px; height: 20px; stroke: currentColor; stroke-width: 1.8; f
   }
   function takeFocusedReview() {
     if (!focusedReviewIds) return null;
-    const deck = focusedReviewIds.map(id => state.words.find(w => w.id === id)).filter(Boolean);
+    const deck = focusedReviewIds.map(id => state.words.find(w => w.id === id)).filter(w => w && !w.hidden);
     focusedReviewIds = null;              // список одноразовий: «Ще раунд» бере звичайну чергу
     return deck.length ? deck : null;
   }
@@ -2686,7 +2711,8 @@ svg.icon { width: 20px; height: 20px; stroke: currentColor; stroke-width: 1.8; f
       container.querySelector('#btnEmptyAddWord').addEventListener('click', () => openWordFormModal());
       return;
     }
-    const availableTopics = Array.from(new Set(state.words.map(w => w.src).filter(Boolean))).sort();
+    const liveWords = visibleWords();
+    const availableTopics = Array.from(new Set(liveWords.map(w => w.src).filter(Boolean))).sort();
     const focusNow = focusTopicsList();
     const focusClean = focusNow.filter(t => availableTopics.includes(t));
     if (focusClean.length !== focusNow.length || focusClean.length === availableTopics.length) setFocusTopics(focusClean.length === availableTopics.length ? [] : focusClean);
@@ -2719,8 +2745,8 @@ svg.icon { width: 20px; height: 20px; stroke: currentColor; stroke-width: 1.8; f
       <div class="topic-bar" role="group" aria-label="Теми для тренування">
         <div class="topic-bar-label">${icon('folder')}<span>Теми</span></div>
         <div class="topic-chips" id="topicChips">
-          <button type="button" class="filter-chip" data-topic="" aria-pressed="${focusSel.length === 0}">Усі · ${state.words.length}</button>
-          ${availableTopics.map(t => { const n = state.words.filter(w => w.src === t).length; return `<button type="button" class="filter-chip" data-topic="${escapeHtml(t)}" aria-pressed="${focusSel.includes(t)}">${escapeHtml(t)} · ${n}</button>`; }).join('')}
+          <button type="button" class="filter-chip" data-topic="" aria-pressed="${focusSel.length === 0}">Усі · ${liveWords.length}</button>
+          ${availableTopics.map(t => { const n = liveWords.filter(w => w.src === t).length; return `<button type="button" class="filter-chip" data-topic="${escapeHtml(t)}" aria-pressed="${focusSel.includes(t)}">${escapeHtml(t)} · ${n}</button>`; }).join('')}
         </div>
       </div>
 
@@ -4131,7 +4157,12 @@ svg.icon { width: 20px; height: 20px; stroke: currentColor; stroke-width: 1.8; f
   // ігноруючи обрану тему. `except` дозволяє порахувати варіанти самого фільтра
   // (скільки буде дієслів, якщо зараз вибрано «Іменники»).
   function wordPassesFilters(w, f, except) {
-    if (except !== 'status' && f.status && f.status !== 'all' && getWordStatus(w) !== f.status) return false;
+    if (except !== 'status') {
+      // «Приховані» показуються лише в окремому статусі; решта списків їх не бачить
+      if (f.status === 'hidden') { if (!w.hidden) return false; }
+      else if (w.hidden) return false;
+      else if (f.status && f.status !== 'all' && getWordStatus(w) !== f.status) return false;
+    }
     if (except !== 'pos' && f.pos && f.pos !== 'all' && posGroupId(w.pos) !== f.pos) return false;
     if (except !== 'src' && f.src && f.src !== 'all' && w.src !== f.src) return false;
     const q = String(f.query || '').trim().toLowerCase();
@@ -4392,9 +4423,10 @@ svg.icon { width: 20px; height: 20px; stroke: currentColor; stroke-width: 1.8; f
     }
     function statusOptionsHtml() {
       const f = currentFilters();
-      const tally = tallyWords(state.words, f, 'status', w => getWordStatus(w));
-      const total = [...tally.values()].reduce((a, b) => a + b, 0);
-      const labels = [['new', 'Нове'], ['learn', 'Вчу'], ['know', 'Знаю'], ['master', 'Засвоєно']];
+      const tally = tallyWords(state.words, f, 'status', w => w.hidden ? 'hidden' : getWordStatus(w));
+      const hiddenN = tally.get('hidden') || 0;
+      const total = [...tally.values()].reduce((a, b) => a + b, 0) - hiddenN;
+      const labels = [['new', 'Нове'], ['learn', 'Вчу'], ['know', 'Знаю'], ['master', 'Засвоєно']].concat(hiddenN > 0 || wordFilterStatus === 'hidden' ? [['hidden', 'Приховані']] : []);
       return `<option value="all" ${wordFilterStatus === 'all' ? 'selected' : ''}>Усі статуси (${total})</option>`
         + labels.map(([id, label]) => `<option value="${id}" ${wordFilterStatus === id ? 'selected' : ''}>${label} (${tally.get(id) || 0})</option>`).join('');
     }
@@ -4406,7 +4438,7 @@ svg.icon { width: 20px; height: 20px; stroke: currentColor; stroke-width: 1.8; f
     container.innerHTML = `
       <section class="panel-card">
         <div class="words-head">
-          <h3 style="font-family:var(--font-fr);">Мої слова (${state.words.length})</h3>
+          <h3 style="font-family:var(--font-fr);">Мої слова (${state.words.filter(w => !w.hidden).length})</h3>
           <div class="view-switch" role="group" aria-label="Вигляд списку">
             <button type="button" id="btnViewCompact" aria-pressed="${compactView()}" aria-label="Компактно: слово і переклад" title="Компактно">${icon('viewList')}</button>
             <button type="button" id="btnViewFull" aria-pressed="${!compactView()}" aria-label="Розгорнуто: уся інформація" title="Розгорнуто">${icon('viewCards')}</button>
@@ -4415,7 +4447,7 @@ svg.icon { width: 20px; height: 20px; stroke: currentColor; stroke-width: 1.8; f
         <div class="words-toolbar">
           <button type="button" class="btn btn-primary" id="btnAddCode">Додати з коду</button>
           <button type="button" class="btn" id="btnAddSingle">+ Слово</button>
-          ${`<button type="button" class="btn" id="btnConjTrainer" ${conjCount ? '' : 'disabled'} title="${conjCount ? '' : 'У цих дієсловах ще немає відмінювання'}">Тренажер відмінювання · ${conjCount}</button>`}
+          ${conjCount ? `<button type="button" class="btn" id="btnConjTrainer">Тренажер відмінювання · ${conjCount}</button>` : ''}
           ${canBulkDeleteTopic ? `
             ${!confirmingTopicDelete ? `
               <button type="button" class="btn btn-danger btn-sm" id="btnAskDeleteTopic" style="margin-left:auto;">
@@ -4539,7 +4571,7 @@ svg.icon { width: 20px; height: 20px; stroke: currentColor; stroke-width: 1.8; f
         return `<article class="word-item" data-status="${st}">
           <div class="word-item-header">
             <div class="word-fr-line"><span class="word-fr">${escapeHtml(w.fr)}</span> ${w.pos ? `<span class="word-pos">(${escapeHtml(w.pos)})</span>` : ''}</div>
-            <div class="word-badges-row"><span class="badge">${getStatusLabel(st)}</span> ${w.src ? `<span class="badge">${escapeHtml(w.src)}</span>` : ''} ${d ? `<span class="badge">${d}</span>` : ''}</div>
+            <div class="word-badges-row"><span class="badge">${w.hidden ? 'Приховано' : getStatusLabel(st)}</span> ${w.src ? `<span class="badge">${escapeHtml(w.src)}</span>` : ''} ${d ? `<span class="badge">${d}</span>` : ''}</div>
           </div>
           <div class="word-meaning">${escapeHtml(getPromptText(w))}</div>
           ${w.ex ? `<div style="font-family:var(--font-fr); font-size:0.95rem; background:var(--bg-elevated); padding:8px; border-radius:4px;">${highlightBracketExample(w.ex)}</div>` : ''}
@@ -4559,10 +4591,11 @@ svg.icon { width: 20px; height: 20px; stroke: currentColor; stroke-width: 1.8; f
           ` : ''}
           <div class="word-item-actions">
             <span>Повторень: ${w.r || 0} ${w.added ? `· Додано: ${w.added.split('-').slice(1).reverse().join('.')}` : ''}</span>
-            <div style="display:flex;gap:6px;align-items:center;">
+            <div class="word-actions-group">
               ${speakerBtnHtml(w.fr)}
               ${compact ? `<button type="button" class="btn btn-sm" data-collapse="${w.id}">Згорнути</button>` : ''}
               <button type="button" class="btn btn-sm" data-edit="${w.id}">Редагувати</button>
+              <button type="button" class="btn btn-sm" data-hide="${w.id}" title="${w.hidden ? 'Повернути слово в навчання' : 'Прибрати зі навчання, але не видаляти'}">${w.hidden ? 'Повернути' : 'Приховати'}</button>
               ${!isConfirming ? `
                 <button type="button" class="btn btn-sm" data-askdel="${w.id}">Видалити</button>
               ` : `
@@ -4586,6 +4619,17 @@ svg.icon { width: 20px; height: 20px; stroke: currentColor; stroke-width: 1.8; f
         btn.addEventListener('click', () => {
           const w = state.words.find(item => item.id === btn.dataset.edit);
           if (w) openWordFormModal(w);
+        });
+      });
+      listEl.querySelectorAll('[data-hide]').forEach(btn => {
+        btn.addEventListener('click', async () => {
+          const w = state.words.find(item => item.id === btn.dataset.hide);
+          if (!w) return;
+          const flag = !w.hidden;
+          if (!(await setWordHidden(w, flag))) return;
+          showToast(flag ? 'Слово приховано. Повернути можна у «Слова» → статус «Приховані»' : 'Слово повернено в навчання');
+          updateNavBadge();
+          renderWordsTab(container);
         });
       });
       listEl.querySelectorAll('[data-askdel]').forEach(btn => {
