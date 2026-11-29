@@ -145,7 +145,9 @@ test('Типографіка: питання у «Виборі» має один
 });
 
 test('Типографіка: у контенті не лишилось інтерфейсного шрифту', () => {
-  assert.equal(/font-family:var\(--font-ui\)/.test(HTML), false,
+  // Виняток: чипи синонімів (.syn-chip) — лише французькі слова латиницею, без кирилиці.
+  const withoutChips = HTML.replace(/\.syn-chip \{[^}]*\}/, '');
+  assert.equal(/font-family:var\(--font-ui\)/.test(withoutChips), false,
     'кирилиця в контенті знову набирається інтерфейсним шрифтом');
 });
 

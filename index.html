@@ -283,7 +283,7 @@ svg.icon { width: 20px; height: 20px; stroke: currentColor; stroke-width: 1.8; f
 .study-def { font-family: var(--font-fr); font-size: 0.98rem; line-height: 1.5; color: var(--text-muted); margin-bottom: 12px; padding-left: 10px; border-left: 2px solid var(--border); }
 .study-synonyms { display:flex; flex-wrap:wrap; align-items:center; gap:8px; margin:0 0 14px; padding:2px 0; }
 .study-syn-label { font-size:var(--fs-small); font-weight:600; letter-spacing:0.04em; text-transform:uppercase; color:var(--syn); margin-right:2px; }
-.syn-chip { font-family:var(--font-fr); font-size:1.1rem; font-weight:600; line-height:1.3; color:var(--syn); background:var(--syn-soft); border:1.5px solid var(--syn-border); border-radius:8px; padding:3px 12px; }
+.syn-chip { font-family:var(--font-ui); font-size:1rem; font-weight:600; letter-spacing:0.01em; line-height:1.3; color:var(--syn); background:var(--syn-soft); border:1.5px solid var(--syn-border); border-radius:8px; padding:3px 12px; }
 .topic-bar { margin:2px 0 16px; }
 .topic-bar-label { display:flex; align-items:center; gap:6px; margin-bottom:8px; font-size:var(--fs-small); font-weight:600; color:var(--text-muted); }
 .topic-bar-label .icon { width:16px; height:16px; }
@@ -2281,6 +2281,7 @@ svg.icon { width: 20px; height: 20px; stroke: currentColor; stroke-width: 1.8; f
     cards:      '<path d="M2 7v10"/><path d="M6 5v14"/><rect width="12" height="18" x="10" y="3" rx="2"/>',
     choice:     '<path d="M21.8 10A10 10 0 1 1 17 3.3"/><path d="m9 11 3 3L22 4"/>',
     gender:     '<rect width="18" height="18" x="3" y="3" rx="2"/><path d="M12 3v18"/>',
+    conj:       '<path d="M4 6h10M4 12h16M4 18h8"/><path d="m17 15 3 3-3 3"/>',
     write:      '<path d="M2 6h9"/><path d="M2 11h6"/><path d="M2 16h4"/><path d="M18.4 2.6a2 2 0 0 1 2.8 2.8L14 12.7l-3.5.8.8-3.5z"/>',
     dictation:  '<path d="M3 14h3a2 2 0 0 1 2 2v3a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-7a9 9 0 0 1 18 0v7a2 2 0 0 1-2 2h-1a2 2 0 0 1-2-2v-3a2 2 0 0 1 2-2h3"/>',
     context:    '<path d="M12 7v14"/><path d="M3 18a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1h5a4 4 0 0 1 4 4 4 4 0 0 1 4-4h5a1 1 0 0 1 1 1v13a1 1 0 0 1-1 1h-6a3 3 0 0 0-3 3 3 3 0 0 0-3-3z"/>',
@@ -2393,6 +2394,7 @@ svg.icon { width: 20px; height: 20px; stroke: currentColor; stroke-width: 1.8; f
     { id: 'cards', name: 'Картки', desc: 'Класичний перегляд' },
     { id: 'choice', name: 'Вибір', desc: 'Вибір з варіантів' },
     { id: 'gender', name: 'Рід', desc: 'Чоловічий чи жіночий' },
+    { id: 'conj', name: 'Відмінювання', desc: 'Дієслова за часами' },
     { id: 'write', name: 'Напиши', desc: 'Введення з клавіатури' },
     { id: 'dictation', name: 'Диктант', desc: 'Запис на слух' },
     { id: 'context', name: 'У контексті', desc: 'Заповнення пропусків' },
@@ -2852,6 +2854,11 @@ svg.icon { width: 20px; height: 20px; stroke: currentColor; stroke-width: 1.8; f
     else if (modeId === 'blitz') runBlitzMode(main, restoredState);
     else if (modeId === 'choice') runChoiceMode(main, restoredState);
     else if (modeId === 'gender') runGenderMode(main, restoredState);
+    else if (modeId === 'conj') {
+      const words = conjTrainerWords();
+      if (!words.length) { showToast('Немає дієслів з відмінюванням у вибраних словах: обери інші теми або «Вивчені + нові»'); renderCurrentTab(); return; }
+      runConjTrainer(main, words, conjScopeLabel());
+    }
     else if (modeId === 'write') runWriteMode(main, restoredState);
     else if (modeId === 'dictation') runDictationMode(main, restoredState);
     else if (modeId === 'context') runContextMode(main, restoredState);
@@ -4408,21 +4415,26 @@ svg.icon { width: 20px; height: 20px; stroke: currentColor; stroke-width: 1.8; f
     return 'err';
   }
 
-  function conjTrainerCandidates(filters) {
-    return conjWords(state.words.filter(w => posGroupId(w.pos) === 'verbe' && wordPassesFilters(w, Object.assign({}, filters, { pos: 'verbe' }))));
+  // Бере ті самі слова, що й інші режими: обрані теми + «Вивчені» / «Вивчені + нові».
+  function conjTrainerWords() {
+    return conjWords(getTrainingPool().filter(w => posGroupId(w.pos) === 'verbe'));
+  }
+  function conjScopeLabel() {
+    const topics = focusTopicsList();
+    return (topics.length ? topics.join(', ') : 'усі теми') + ' · ' + (trainScope() === 'review' ? 'вивчені' : 'вивчені + нові');
   }
 
   function runConjTrainer(container, words, scopeLabel) {
     const available = CONJ_TENSES.filter(t => words.some(w => conjFormsOf(w, t.id).length > 0));
     let chosen = new Set(); // спочатку нічого не обрано: учень свідомо вибирає часи
 
-    function back() { renderCurrentTab(); }
+    function back() { exitToDashboard(); }
 
     function renderSetup() {
       const n = roundSize();
       container.innerHTML = `
         <div class="session-header">
-          <button type="button" class="btn btn-sm" id="cjBack">← До слів</button>
+          <button type="button" class="btn btn-sm" id="cjBack">← До режимів</button>
           <span class="session-progress">Відмінювання</span>
         </div>
         <section class="study-card">
@@ -4464,7 +4476,7 @@ svg.icon { width: 20px; height: 20px; stroke: currentColor; stroke-width: 1.8; f
           : '';
         container.innerHTML = `
           <div class="session-header">
-            <button type="button" class="btn btn-sm" id="cjBack">← До слів</button>
+            <button type="button" class="btn btn-sm" id="cjBack">← До режимів</button>
             <span class="session-progress">Відмінювання · ${idx + 1} / ${qs.length}</span>
           </div>
           <section class="study-card">
@@ -4515,7 +4527,7 @@ svg.icon { width: 20px; height: 20px; stroke: currentColor; stroke-width: 1.8; f
       const wrong = res.filter(r => !r.ok);
       container.innerHTML = `
         <div class="session-header">
-          <button type="button" class="btn btn-sm" id="cjBack">← До слів</button>
+          <button type="button" class="btn btn-sm" id="cjBack">← До режимів</button>
           <span class="session-progress">Відмінювання</span>
         </div>
         <section class="study-card">
@@ -4580,7 +4592,6 @@ svg.icon { width: 20px; height: 20px; stroke: currentColor; stroke-width: 1.8; f
         + labels.map(([id, label]) => `<option value="${id}" ${wordFilterStatus === id ? 'selected' : ''}>${label} (${tally.get(id) || 0})</option>`).join('');
     }
 
-    const conjCount = conjTrainerCandidates(currentFilters()).length;
     const canBulkDeleteTopic = (wordFilterSrc !== 'all');
     const topicWordCount = canBulkDeleteTopic ? state.words.filter(w => w.src === wordFilterSrc).length : 0;
 
@@ -4596,7 +4607,6 @@ svg.icon { width: 20px; height: 20px; stroke: currentColor; stroke-width: 1.8; f
         <div class="words-toolbar">
           <button type="button" class="btn btn-primary" id="btnAddCode">Додати з коду</button>
           <button type="button" class="btn" id="btnAddSingle">+ Слово</button>
-          ${conjCount ? `<button type="button" class="btn" id="btnConjTrainer">Тренажер відмінювання · ${conjCount}</button>` : ''}
           ${canBulkDeleteTopic ? `
             ${!confirmingTopicDelete ? `
               <button type="button" class="btn btn-danger btn-sm" id="btnAskDeleteTopic" style="margin-left:auto;">
@@ -4621,11 +4631,6 @@ svg.icon { width: 20px; height: 20px; stroke: currentColor; stroke-width: 1.8; f
       
     container.querySelector('#btnAddCode').addEventListener('click', openAddCodeModal);
     container.querySelector('#btnAddSingle').addEventListener('click', () => openWordFormModal());
-    const conjBtn = container.querySelector('#btnConjTrainer');
-    if (conjBtn) conjBtn.addEventListener('click', () => {
-      const words = conjTrainerCandidates(currentFilters());
-      if (words.length) runConjTrainer(container, words, wordFilterSrc === 'all' ? 'усі теми' : 'тема «' + wordFilterSrc + '»');
-    });
 
     const askTopicBtn = container.querySelector('#btnAskDeleteTopic');
     if (askTopicBtn) {

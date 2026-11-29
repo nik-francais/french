@@ -122,7 +122,8 @@ test('Без вивчених слів головний екран підказ�
 test('Синоніми в картці: окремі чипи кольору, похідного від акценту, з обведенням', async () => {
   const html = require('fs').readFileSync(require('path').join(__dirname, '..', 'index.html'), 'utf8');
   const chip = /\.syn-chip \{[^}]*\}/.exec(html)[0];
-  assert.match(chip, /font-size:\s*1\.1rem/);
+  assert.match(chip, /font-family:var\(--font-ui\)/, 'без засічок: окремий від прикладу');
+  assert.match(chip, /font-size:\s*1rem/);
   assert.match(chip, /color:\s*var\(--syn\)/);
   assert.match(chip, /background:\s*var\(--syn-soft\)/);
   assert.match(chip, /border:\s*1\.5px solid var\(--syn-border\)/);
