@@ -77,7 +77,7 @@ test('Кнопка тренажера: завжди є, з лічильнико�
   assert.match(html(), /Тренажер відмінювання · 1</, 'тема Рух → одне дієслово');
   a.api.fn("(wordFilterSrc = 'Музика')");
   a.api.state.words[0].conj = null;
-  assert.match(html(), /id="btnConjTrainer" disabled[^>]*>Тренажер відмінювання · 0</, 'немає відмінювання → кнопка неактивна');
+  assert.equal(html().includes('btnConjTrainer'), false, 'немає відмінювання → кнопки взагалі немає, щоб не лишати неактивну без пояснення');
 });
 
 function open(a, words) {

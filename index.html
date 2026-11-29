@@ -275,7 +275,24 @@ svg.icon { width: 20px; height: 20px; stroke: currentColor; stroke-width: 1.8; f
 .study-meaning-row, .study-def-row { display:flex; align-items:flex-start; justify-content:space-between; gap:12px; }
 .study-meaning-row .study-meaning, .study-def-row .study-def { flex:1; min-width:0; }
 .study-def { font-family: var(--font-fr); font-size: 0.98rem; line-height: 1.5; color: var(--text-muted); margin-bottom: 12px; padding-left: 10px; border-left: 2px solid var(--border); }
-.study-synonyms { font-size: 0.85rem; color: var(--text-muted); margin-bottom: 12px; }
+.study-synonyms { display:flex; flex-wrap:wrap; align-items:baseline; gap:4px 10px; margin:0 0 14px; padding:10px 14px; border-radius:var(--radius); background:var(--bg-elevated); font-size:0.95rem; color:var(--text-muted); }
+.study-synonyms strong { font-family:var(--font-fr); font-size:1.1rem; font-weight:600; color:var(--text-main); }
+.topic-bar { margin:2px 0 16px; }
+.topic-bar-label { display:flex; align-items:center; gap:6px; margin-bottom:8px; font-size:var(--fs-small); font-weight:600; color:var(--text-muted); }
+.topic-bar-label .icon { width:16px; height:16px; }
+.topic-chips { display:flex; gap:8px; overflow-x:auto; padding:2px 16px 6px 0; scrollbar-width:none; -webkit-overflow-scrolling:touch; mask-image:linear-gradient(to right, #000 calc(100% - 24px), transparent); -webkit-mask-image:linear-gradient(to right, #000 calc(100% - 24px), transparent); }
+.topic-chips::-webkit-scrollbar { display:none; }
+.topic-chips .filter-chip { flex:0 0 auto; white-space:nowrap; margin-bottom:0; }
+.scope-toggle { display:flex; gap:4px; padding:4px; margin-bottom:8px; border-radius:var(--radius-pill); background:var(--bg-elevated); }
+.scope-btn { flex:1; min-height:44px; display:inline-flex; align-items:center; justify-content:center; gap:8px; padding:0 12px; border:0; border-radius:var(--radius-pill); background:transparent; color:var(--text-muted); font:inherit; font-size:var(--fs-small); font-weight:600; cursor:pointer; }
+.scope-btn b { font-weight:700; }
+.scope-btn[aria-pressed="true"] { background:var(--bg-card); color:var(--accent); box-shadow:0 1px 3px rgba(0,0,0,.12); }
+.gender-meaning { margin:4px 0 6px; font-size:1.05rem; color:var(--text-muted); }
+.gender-answer { display:flex; align-items:center; justify-content:center; gap:10px; margin-top:16px; }
+.gender-full { font-family:var(--font-fr); font-size:1.4rem; font-weight:700; }
+.gender-hint { margin:10px 0 0; padding:10px 14px; border-radius:var(--radius); background:var(--bg-elevated); font-size:var(--fs-small); color:var(--text-main); text-align:center; }
+.gender-hint.exception { font-weight:600; }
+.scope-note { margin:0 0 14px; font-size:var(--fs-small); color:var(--text-muted); }
 .study-example { font-family: var(--font-fr); font-size: 1.05rem; line-height: 1.45; padding: 12px 14px; background: var(--bg-elevated); border-radius: var(--radius); margin-bottom: 14px; display: flex; align-items: center; justify-content: space-between; gap: 12px; }
 /* Цільове слово в прикладі: м'яка акцентна плашка замість помаранчевого підкреслення зошита */
 .hl-word { background: var(--accent-soft); color: var(--accent); font-weight: 700; border-radius: var(--radius-bar); padding: 1px 5px; }
@@ -532,6 +549,7 @@ svg.icon { width: 20px; height: 20px; stroke: currentColor; stroke-width: 1.8; f
 .word-badges-row { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; margin-top: 2px; }
 .badge { font-size: 0.72rem; font-family: var(--font-mono); padding: 3px 10px; border-radius: var(--radius-pill); background: var(--bg-elevated); color: var(--text-muted); }
 .word-meaning { font-family: var(--font-fr); font-size: 0.98rem; color: var(--accent); font-weight: 600; }
+.word-actions-group { display:flex; gap:6px; align-items:center; flex-wrap:wrap; flex:1 1 100%; }
 .word-item-actions { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding-top: 8px; border-top: 1px dashed var(--border-subtle); font-size: 0.78rem; color: var(--text-muted); flex-wrap: wrap; }
 .inline-confirm { display: inline-flex; align-items: center; gap: 6px; }
 
@@ -691,7 +709,7 @@ svg.icon { width: 20px; height: 20px; stroke: currentColor; stroke-width: 1.8; f
   
   const defaultState = () => ({ 
     words: [], 
-    settings: { langMode: 'UK_FR', newLimit: 10, voiceURI: '', theme: 'auto', accent: 'forest', focusTopic: 'all', choiceDir: 'random', profileName: '', autoNext: true, tempo: 'standard', wordsView: 'full', roundSize: 10 },
+    settings: { langMode: 'UK_FR', newLimit: 10, voiceURI: '', theme: 'auto', accent: 'forest', focusTopic: 'all', focusTopics: null, trainScope: 'review', choiceDir: 'random', profileName: '', autoNext: true, tempo: 'standard', wordsView: 'full', roundSize: 10 },
     stats: { streak: 0, lastStudyDate: '', dailyDate: todayStr(), answersToday: 0, newLearnedToday: 0, blitzBest: 0, days: {} } 
   });
   let state = defaultState();
@@ -731,7 +749,8 @@ svg.icon { width: 20px; height: 20px; stroke: currentColor; stroke-width: 1.8; f
       r: Number(row.r) || 0,
       l: Number(row.l) || 0,
       due: Number(row.due) || 0,
-      t: Number(row.t) || 0
+      t: Number(row.t) || 0,
+      hidden: row.hidden === true
     };
   }
 
@@ -1641,7 +1660,7 @@ svg.icon { width: 20px; height: 20px; stroke: currentColor; stroke-width: 1.8; f
   // Усі картки, що чекали, закрито? Рахуємо по всьому словнику, а не по обраній темі.
   function noMoreDueCards() {
     const now = Date.now();
-    return !state.words.some(w => w.r > 0 && w.due && w.due <= now);
+    return !state.words.some(w => !w.hidden && w.r > 0 && w.due && w.due <= now);
   }
 
   /* Серія: скільки днів поспіль були відповіді. День ще не скінчився, тож серія,
@@ -1836,10 +1855,55 @@ svg.icon { width: 20px; height: 20px; stroke: currentColor; stroke-width: 1.8; f
   }
 
   const DAY_MS = 86400000; const MIN_MS = 60000;
+  /* Приховані слова лишаються в словнику, але не беруть участі в навчанні: ні в чергах, ні в режимах, ні в підрахунках */
+  function visibleWords() { return state.words.filter(w => !w.hidden); }
+  async function setWordHidden(word, flag) {
+    const prev = Boolean(word.hidden);
+    word.hidden = Boolean(flag);
+    saveLocalStats();
+    if (!word.dbId) return true;
+    try {
+      const { data, error } = await sbClient.from('cards').update({ hidden: Boolean(flag) }).eq('id', word.dbId).select('id');
+      if (error || !data || data.length === 0) {
+        word.hidden = prev; saveLocalStats();
+        console.error('[cloud] приховування слова', error);
+        showToast(error && /hidden/i.test(String(error.message || '')) ? 'Приховування ще не ввімкнене в базі: напиши викладачеві.' : 'Не вдалося змінити слово. Перевір зв’язок і спробуй ще раз.');
+        return false;
+      }
+      return true;
+    } catch (err) {
+      word.hidden = prev; saveLocalStats();
+      showToast('Не вдалося змінити слово. Перевір зв’язок і спробуй ще раз.');
+      return false;
+    }
+  }
+  /* Теми, на яких фокус: порожній список = усі теми. Старе налаштування focusTopic (одна тема) читається як список з однієї. */
+  function focusTopicsList() {
+    const st = state.settings || {};
+    if (Array.isArray(st.focusTopics)) return st.focusTopics;
+    return (st.focusTopic && st.focusTopic !== 'all') ? [st.focusTopic] : [];
+  }
+  function setFocusTopics(list) {
+    const uniq = Array.from(new Set(list));
+    state.settings.focusTopics = uniq;
+    state.settings.focusTopic = uniq.length === 1 ? uniq[0] : 'all'; // старе поле тримаємо в синхроні
+  }
   function getActiveWordsPool() {
-    return (!state.settings.focusTopic || state.settings.focusTopic === 'all')
-      ? state.words
-      : state.words.filter(w => w.src === state.settings.focusTopic);
+    const topics = focusTopicsList();
+    const live = visibleWords();
+    return topics.length === 0 ? live : live.filter(w => topics.includes(w.src));
+  }
+  /* Які слова беруть режими тренування (не «Картки»): лише вже бачені чи разом із новими.
+     Початково лише вивчені: режими закріплюють знайоме, а не показують слова, яких учень ще не вчив. */
+  function trainScope() { return state.settings && state.settings.trainScope === 'all' ? 'all' : 'review'; }
+  function getTrainingPool() {
+    const pool = getActiveWordsPool();
+    return trainScope() === 'all' ? pool : pool.filter(w => w.r > 0);
+  }
+  /* Хибні варіанти беремо з того ж пулу, а якщо слів замало, то з усіх слів обраних тем */
+  function getDistractorPool() {
+    const tp = getTrainingPool();
+    return tp.length >= 5 ? tp : getActiveWordsPool();
   }
   function getWordStatus(word) {
     if (!word.r || word.r === 0) return 'new';
@@ -1945,7 +2009,7 @@ svg.icon { width: 20px; height: 20px; stroke: currentColor; stroke-width: 1.8; f
   }
 
   function pickStudyWords(count = roundSize(), filterFn = null) {
-    const pool = filterFn ? getActiveWordsPool().filter(filterFn) : getActiveWordsPool().slice();
+    const pool = filterFn ? getTrainingPool().filter(filterFn) : getTrainingPool().slice();
     const now = Date.now();
     return [...shuffle(pool.filter(w => w.r > 0 && w.due <= now)), ...pool.filter(w => w.r === 0), ...shuffle(pool.filter(w => w.r > 0 && w.due > now))].slice(0, count);
   }
@@ -2209,6 +2273,7 @@ svg.icon { width: 20px; height: 20px; stroke: currentColor; stroke-width: 1.8; f
   const ICONS = {
     cards:      '<path d="M2 7v10"/><path d="M6 5v14"/><rect width="12" height="18" x="10" y="3" rx="2"/>',
     choice:     '<path d="M21.8 10A10 10 0 1 1 17 3.3"/><path d="m9 11 3 3L22 4"/>',
+    gender:     '<rect width="18" height="18" x="3" y="3" rx="2"/><path d="M12 3v18"/>',
     write:      '<path d="M2 6h9"/><path d="M2 11h6"/><path d="M2 16h4"/><path d="M18.4 2.6a2 2 0 0 1 2.8 2.8L14 12.7l-3.5.8.8-3.5z"/>',
     dictation:  '<path d="M3 14h3a2 2 0 0 1 2 2v3a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-7a9 9 0 0 1 18 0v7a2 2 0 0 1-2 2h-1a2 2 0 0 1-2-2v-3a2 2 0 0 1 2-2h3"/>',
     context:    '<path d="M12 7v14"/><path d="M3 18a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1h5a4 4 0 0 1 4 4 4 4 0 0 1 4-4h5a1 1 0 0 1 1 1v13a1 1 0 0 1-1 1h-6a3 3 0 0 0-3 3 3 3 0 0 0-3-3z"/>',
@@ -2320,6 +2385,7 @@ svg.icon { width: 20px; height: 20px; stroke: currentColor; stroke-width: 1.8; f
   const MODES_META = [
     { id: 'cards', name: 'Картки', desc: 'Класичний перегляд' },
     { id: 'choice', name: 'Вибір', desc: 'Вибір з варіантів' },
+    { id: 'gender', name: 'Рід', desc: 'Чоловічий чи жіночий' },
     { id: 'write', name: 'Напиши', desc: 'Введення з клавіатури' },
     { id: 'dictation', name: 'Диктант', desc: 'Запис на слух' },
     { id: 'context', name: 'У контексті', desc: 'Заповнення пропусків' },
@@ -2630,7 +2696,7 @@ svg.icon { width: 20px; height: 20px; stroke: currentColor; stroke-width: 1.8; f
   }
   function takeFocusedReview() {
     if (!focusedReviewIds) return null;
-    const deck = focusedReviewIds.map(id => state.words.find(w => w.id === id)).filter(Boolean);
+    const deck = focusedReviewIds.map(id => state.words.find(w => w.id === id)).filter(w => w && !w.hidden);
     focusedReviewIds = null;              // список одноразовий: «Ще раунд» бере звичайну чергу
     return deck.length ? deck : null;
   }
@@ -2652,12 +2718,15 @@ svg.icon { width: 20px; height: 20px; stroke: currentColor; stroke-width: 1.8; f
       container.querySelector('#btnEmptyAddWord').addEventListener('click', () => openWordFormModal());
       return;
     }
-    const availableTopics = Array.from(new Set(state.words.map(w => w.src).filter(Boolean))).sort();
-    if (state.settings.focusTopic !== 'all' && !availableTopics.includes(state.settings.focusTopic)) {
-      state.settings.focusTopic = 'all';
-    }
-    const currentFocus = state.settings.focusTopic || 'all';
+    const liveWords = visibleWords();
+    const availableTopics = Array.from(new Set(liveWords.map(w => w.src).filter(Boolean))).sort();
+    const focusNow = focusTopicsList();
+    const focusClean = focusNow.filter(t => availableTopics.includes(t));
+    if (focusClean.length !== focusNow.length || focusClean.length === availableTopics.length) setFocusTopics(focusClean.length === availableTopics.length ? [] : focusClean);
+    const focusSel = focusTopicsList();
     const pool = getActiveWordsPool();
+    const reviewN = pool.filter(w => w.r > 0).length;
+    const scopeNow = trainScope();
     const queues = getDueAndNewQueues();
     const counts = { new:0, learn:0, know:0, master:0 };
     pool.forEach(w => counts[getWordStatus(w)]++);
@@ -2680,13 +2749,12 @@ svg.icon { width: 20px; height: 20px; stroke: currentColor; stroke-width: 1.8; f
         <h2 class="greeting-title">Bonjour${userGreetingName() ? ', ' + escapeHtml(userGreetingName()) : ''}</h2>
         <p class="greeting-sub">${escapeHtml(sessionInvite())}</p>
       </div>
-      <div class="topic-focus-bar">
-        ${icon('folder')}
-        <label for="selDashboardTopic" class="visually-hidden">Фокус на темі</label>
-        <select id="selDashboardTopic" class="topic-focus-select">
-          <option value="all" ${currentFocus === 'all' ? 'selected' : ''}>Усі теми разом (${state.words.length} ${ukPlural(state.words.length, 'слово', 'слова', 'слів')})</option>
-          ${availableTopics.map(t => { const n = state.words.filter(w => w.src === t).length; return `<option value="${escapeHtml(t)}" ${currentFocus === t ? 'selected' : ''}>${escapeHtml(t)} (${n} ${ukPlural(n, 'слово', 'слова', 'слів')})</option>`; }).join('')}
-        </select>
+      <div class="topic-bar" role="group" aria-label="Теми для тренування">
+        <div class="topic-bar-label">${icon('folder')}<span>Теми</span></div>
+        <div class="topic-chips" id="topicChips">
+          <button type="button" class="filter-chip" data-topic="" aria-pressed="${focusSel.length === 0}">Усі · ${liveWords.length}</button>
+          ${availableTopics.map(t => { const n = liveWords.filter(w => w.src === t).length; return `<button type="button" class="filter-chip" data-topic="${escapeHtml(t)}" aria-pressed="${focusSel.includes(t)}">${escapeHtml(t)} · ${n}</button>`; }).join('')}
+        </div>
       </div>
 
       <section class="panel-card" style="margin-bottom:16px;">
@@ -2734,27 +2802,49 @@ svg.icon { width: 20px; height: 20px; stroke: currentColor; stroke-width: 1.8; f
           <h2 class="card-title">Навчальні режими</h2>
           <span class="pill-badge">${MODES_META.length} форматів</span>
         </div>
+        <div class="scope-toggle" role="group" aria-label="Які слова тренуємо в режимах">
+          <button type="button" class="scope-btn" data-scope="review" aria-pressed="${scopeNow === 'review'}"><span>Вивчені</span><b>${reviewN}</b></button>
+          <button type="button" class="scope-btn" data-scope="all" aria-pressed="${scopeNow === 'all'}"><span>Вивчені + нові</span><b>${pool.length}</b></button>
+        </div>
+        <p class="scope-note">${scopeNow === 'review' && reviewN === 0 ? 'Вивчених слів ще немає. Познайомся з ними в «Картках».' : 'Режими беруть слова з обраних тем. «Картки» працюють за розкладом.'}</p>
         <div class="modes-grid">
           ${MODES_META.map(m => `<button type="button" class="mode-tile" data-mode="${m.id}"><div class="mode-icon-box">${icon(m.id)}</div><div><div class="mode-title">${m.name}</div><div class="mode-desc">${m.desc}</div></div></button>`).join('')}
         </div>
       </section>
     `;
-    container.querySelector('#selDashboardTopic').addEventListener('change', e => {
-      state.settings.focusTopic = e.target.value;
+    container.querySelectorAll('#topicChips [data-topic]').forEach(btn => btn.addEventListener('click', () => {
+      const t = btn.dataset.topic;
+      const cur = focusTopicsList();
+      if (!t) setFocusTopics([]);
+      else setFocusTopics(cur.includes(t) ? cur.filter(x => x !== t) : cur.concat(t));
+      saveLocalStats();
+      const bar = container.querySelector('#topicChips');
+      const sl = bar ? bar.scrollLeft : 0;
+      renderStudyDashboard(container);
+      const nb = container.querySelector('#topicChips');
+      if (nb) nb.scrollLeft = sl; // щоб ряд не «стрибав» на початок після вибору
+    }));
+    container.querySelectorAll('.scope-btn').forEach(btn => btn.addEventListener('click', () => {
+      state.settings.trainScope = btn.dataset.scope === 'all' ? 'all' : 'review';
       saveLocalStats();
       renderStudyDashboard(container);
-    });
+    }));
     container.querySelector('#btnMainReview').addEventListener('click', () => startMode('cards'));
     container.querySelectorAll('.mode-tile').forEach(btn => btn.addEventListener('click', () => startMode(btn.dataset.mode)));
   }
 
   function startMode(modeId, restoredState = null) {
+    if (!restoredState && modeId !== 'cards' && getTrainingPool().length === 0) {
+      showToast(trainScope() === 'review' ? 'Вивчених слів ще немає: познайомся з ними в «Картках» або обери «Вивчені + нові»' : 'У вибраних темах немає слів');
+      return;
+    }
     cleanupSession();
     const main = document.getElementById('mainView');
     if (!main) return;
     if (modeId === 'cards') runCardsMode(main, restoredState);
     else if (modeId === 'blitz') runBlitzMode(main, restoredState);
     else if (modeId === 'choice') runChoiceMode(main, restoredState);
+    else if (modeId === 'gender') runGenderMode(main, restoredState);
     else if (modeId === 'write') runWriteMode(main, restoredState);
     else if (modeId === 'dictation') runDictationMode(main, restoredState);
     else if (modeId === 'context') runContextMode(main, restoredState);
@@ -2984,7 +3074,7 @@ svg.icon { width: 20px; height: 20px; stroke: currentColor; stroke-width: 1.8; f
     function setup() {
       syncSession();
       const w = qs[idx];
-      const dis = shuffle(getActiveWordsPool().filter(x => x.id !== w.id)).slice(0, 3);
+      const dis = shuffle(getDistractorPool().filter(x => x.id !== w.id)).slice(0, 3);
       opts = shuffle([w, ...dis]);
       ansd = false;
       render(w);
@@ -3071,6 +3161,140 @@ svg.icon { width: 20px; height: 20px; stroke: currentColor; stroke-width: 1.8; f
     window.addEventListener('keydown', onK);
     activeSessionCleanup = () => window.removeEventListener('keydown', onK);
     setup();
+  }
+
+  /* =========================================================
+   * РЕЖИМ «РІД»: le чи la? (за мотивами вправи G-02 з Банку вправ)
+   * Береться лише з іменників, у яких у частині мови чітко вказано рід. Не змінює розклад повторення,
+   * але рахується як активність дня (серія, календар).
+   * ========================================================= */
+  function genderOf(w) {
+    const pos = String(w.pos || '');
+    if (posGroupId(pos) !== 'nom') return null;
+    const m = /\bmasculin\b/i.test(pos), f = /\bf[ée]minin\b/i.test(pos);
+    return m === f ? null : (m ? 'm' : 'f');   // немає роду або обидва (un élève / une élève) → не питаємо
+  }
+  function stripArticle(fr) {
+    return String(fr || '').trim().replace(/^(?:(?:le|la|les|un|une|des|du|de la)\s+|(?:l|d)['’]\s*)/i, '');
+  }
+  /* Суфікси з надійними правилами та відомі винятки. Підказку показуємо лише коли слово відповідає правилу або є
+     винятком; невідоме слово підказки не отримує, щоб не вчити хибного. */
+  const GENDER_RULES = [
+    { suf: 'tion', g: 'f', ex: [] },
+    { suf: 'sion', g: 'f', ex: [] },
+    { suf: 'xion', g: 'f', ex: [] },
+    { suf: 'té', g: 'f', ex: ['été', 'comité', 'côté', 'traité', 'pâté', 'député', 'invité', 'doigté'] },
+    { suf: 'ure', g: 'f', ex: ['murmure', 'mercure', 'augure', 'parjure'] },
+    { suf: 'ette', g: 'f', ex: ['squelette'] },
+    { suf: 'ance', g: 'f', ex: [] },
+    { suf: 'ence', g: 'f', ex: ['silence'] },
+    { suf: 'ie', g: 'f', ex: ['parapluie', 'génie', 'incendie', 'foie'] },
+    { suf: 'ment', g: 'm', ex: ['jument'] },
+    { suf: 'age', g: 'm', ex: ['image', 'page', 'plage', 'cage', 'nage', 'rage'] },
+    { suf: 'isme', g: 'm', ex: [] },
+    { suf: 'eau', g: 'm', ex: ['eau', 'peau'] },
+    { suf: 'oir', g: 'm', ex: [] },
+    { suf: 'ier', g: 'm', ex: [] }
+  ];
+  function genderHint(w) {
+    const g = genderOf(w);
+    if (!g || /\bpluriel\b/i.test(String(w.pos || ''))) return null;
+    const bare = stripArticle(w.fr).toLowerCase();
+    if (!bare || /\s/.test(bare)) return null;         // словосполучення: правило за суфіксом не працює
+    const name = { m: 'masculin', f: 'féminin' };
+    const rule = GENDER_RULES.filter(r => bare.endsWith(r.suf)).sort((a, b) => b.suf.length - a.suf.length)[0];
+    if (!rule) return null;
+    if (rule.ex.includes(bare)) return { kind: 'exception', text: `Виняток! Зазвичай -${rule.suf} ➜ ${name[rule.g]}, але тут ${name[g]}.` };
+    if (rule.g === g) return { kind: 'rule', text: `Підказка: -${rule.suf} ➜ ${name[g]}.` };
+    return null;
+  }
+
+  function runGenderMode(container, restored = null) {
+    let qs = [];
+    let idx = 0;
+    let ansd = false;
+    let chosen = null;
+    const res = [];
+
+    if (restored && Array.isArray(restored.wordIds)) {
+      qs = restored.wordIds.map(id => state.words.find(w => w.id === id)).filter(w => w && genderOf(w));
+      idx = restored.idx || 0;
+      if (Array.isArray(restored.results)) {
+        restored.results.forEach(r => {
+          const w = state.words.find(x => x.id === r.id);
+          if (w) res.push({ word: w, ok: r.ok });
+        });
+      }
+    } else {
+      qs = pickStudyWords(roundSize(), w => genderOf(w));
+    }
+    if (qs.length === 0 || idx >= qs.length) {
+      showToast('Немає іменників з відомим родом. У частині мови має бути «nom masculin» або «nom féminin».');
+      exitToDashboard();
+      return;
+    }
+
+    function syncSession() {
+      activeRoundState = { mode: 'gender', wordIds: qs.map(w => w.id), idx, results: res.map(r => ({ id: r.word.id, ok: r.ok })) };
+      saveActiveSessionProgress();
+    }
+
+    function render() {
+      const w = qs[idx];
+      const g = genderOf(w);
+      const hint = ansd ? genderHint(w) : null;
+      const optState = k => !ansd ? '' : (k === g ? 'correct' : (k === chosen ? 'wrong' : ''));
+      container.innerHTML = `
+      <div class="session-header">
+        <button class="btn btn-sm" id="btnEx">← До режимів</button>
+        <span class="session-progress">Рід · ${idx + 1} / ${qs.length}</span>
+      </div>
+      <section class="study-card">
+        <div class="instruction-text">Який рід у цього слова?</div>
+        <div class="study-prompt">${escapeHtml(stripArticle(w.fr))}</div>
+        <div class="gender-meaning">${escapeHtml(getPromptText(w))}</div>
+        <div class="options-grid">
+          ${optionHtml(0, 'le · un (masculin)', optState('m'), 'data-g="m"', ansd)}
+          ${optionHtml(1, 'la · une (féminin)', optState('f'), 'data-g="f"', ansd)}
+        </div>
+        ${ansd ? `
+          <div class="gender-answer">
+            <span class="gender-full">${escapeHtml(w.fr)}</span>${speakerBtnHtml(w.fr)}
+          </div>
+          ${hint ? `<div class="gender-hint ${hint.kind}">${escapeHtml(hint.text)}</div>` : ''}
+          <button type="button" class="btn btn-primary btn-next" id="bNx">Далі ${icon('arrowRight')}</button>` : ''}
+      </section>`;
+      container.querySelector('#btnEx').addEventListener('click', exitToDashboard);
+      container.querySelectorAll('[data-g]').forEach(b => b.addEventListener('click', () => choose(b.dataset.g)));
+      speakerCancelsAutoNext(container);
+      if (ansd) container.querySelector('#bNx').addEventListener('click', next);
+    }
+
+    function choose(k) {
+      if (ansd) return;
+      ansd = true; chosen = k;
+      const w = qs[idx];
+      const ok = (k === genderOf(w));
+      recordDailyActivity(false, ok);
+      saveLocalStats();
+      res.push({ word: w, ok });
+      render();
+      if (ok) scheduleAutoNext(next);
+    }
+    function next() {
+      cancelAutoNext();
+      idx++; ansd = false; chosen = null;
+      if (idx >= qs.length) renderRoundSummary(container, 'gender', res);
+      else { syncSession(); render(); }
+    }
+    function onK(e) {
+      if (!ansd && (e.key === '1' || e.key === '2')) choose(e.key === '1' ? 'm' : 'f');
+      else if (ansd && e.key === 'Enter') { e.preventDefault(); next(); }
+    }
+    window.addEventListener('keydown', onK);
+    activeSessionCleanup = () => window.removeEventListener('keydown', onK);
+    syncSession();
+    render();
   }
 
   /* =========================================================
@@ -3479,7 +3703,7 @@ svg.icon { width: 20px; height: 20px; stroke: currentColor; stroke-width: 1.8; f
       } else {
         const bracketMatch = String(w.ex || '').match(/\[(.+?)\]/);
         const correctForm = bracketMatch ? bracketMatch[1].trim() : getContextOptionText(w.fr);
-        const otherWords = shuffle(getActiveWordsPool().filter(x => x.id !== w.id)).slice(0, 3);
+        const otherWords = shuffle(getDistractorPool().filter(x => x.id !== w.id)).slice(0, 3);
         const dList = otherWords.map(o => {
           const m = String(o.ex || '').match(/\[(.+?)\]/);
           return { text: m ? m[1].trim() : getContextOptionText(o.fr), isCorrect: false };
@@ -3591,7 +3815,7 @@ svg.icon { width: 20px; height: 20px; stroke: currentColor; stroke-width: 1.8; f
       syncSession();
       const w = qs[idx];
       tSyn = w.syn[0];
-      const dp = getActiveWordsPool().filter(x => x.id !== w.id).map(x => (x.syn && x.syn[0]) ? x.syn[0] : getTestableFr(x.fr)).filter(s => s.toLowerCase() !== tSyn.toLowerCase());
+      const dp = getDistractorPool().filter(x => x.id !== w.id).map(x => (x.syn && x.syn[0]) ? x.syn[0] : getTestableFr(x.fr)).filter(s => s.toLowerCase() !== tSyn.toLowerCase());
       opts = shuffle([tSyn, ...shuffle(Array.from(new Set(dp))).slice(0, 3)]);
       ansd = false;
       render(w);
@@ -3715,7 +3939,7 @@ svg.icon { width: 20px; height: 20px; stroke: currentColor; stroke-width: 1.8; f
    * 8. РЕЖИМ БЛІЦ
    * ========================================================= */
   function runBlitzMode(container) {
-    const pool = getActiveWordsPool();
+    const pool = getTrainingPool();
     if (pool.length < 2) { showToast('Недостатньо слів для Бліцу'); exitToDashboard(); return; }
     let time = 60; let score = 0; const results = []; let cur = null;
     function next() {
@@ -3793,7 +4017,7 @@ svg.icon { width: 20px; height: 20px; stroke: currentColor; stroke-width: 1.8; f
   }
   function generateCrosswordPuzzle() {
     const GRID_SIZE = 12;
-    const candidates = shuffle(getActiveWordsPool()).map(w => extractCrosswordEntry(w)).filter(Boolean);
+    const candidates = shuffle(getTrainingPool()).map(w => extractCrosswordEntry(w)).filter(Boolean);
     const grid = Array.from({ length: GRID_SIZE }, () => new Array(GRID_SIZE).fill(null));
     const placed = [];
     function canPlace(str, r, c, dir) {
@@ -4075,7 +4299,12 @@ svg.icon { width: 20px; height: 20px; stroke: currentColor; stroke-width: 1.8; f
   // ігноруючи обрану тему. `except` дозволяє порахувати варіанти самого фільтра
   // (скільки буде дієслів, якщо зараз вибрано «Іменники»).
   function wordPassesFilters(w, f, except) {
-    if (except !== 'status' && f.status && f.status !== 'all' && getWordStatus(w) !== f.status) return false;
+    if (except !== 'status') {
+      // «Приховані» показуються лише в окремому статусі; решта списків їх не бачить
+      if (f.status === 'hidden') { if (!w.hidden) return false; }
+      else if (w.hidden) return false;
+      else if (f.status && f.status !== 'all' && getWordStatus(w) !== f.status) return false;
+    }
     if (except !== 'pos' && f.pos && f.pos !== 'all' && posGroupId(w.pos) !== f.pos) return false;
     if (except !== 'src' && f.src && f.src !== 'all' && w.src !== f.src) return false;
     const q = String(f.query || '').trim().toLowerCase();
@@ -4336,9 +4565,10 @@ svg.icon { width: 20px; height: 20px; stroke: currentColor; stroke-width: 1.8; f
     }
     function statusOptionsHtml() {
       const f = currentFilters();
-      const tally = tallyWords(state.words, f, 'status', w => getWordStatus(w));
-      const total = [...tally.values()].reduce((a, b) => a + b, 0);
-      const labels = [['new', 'Нове'], ['learn', 'Вчу'], ['know', 'Знаю'], ['master', 'Засвоєно']];
+      const tally = tallyWords(state.words, f, 'status', w => w.hidden ? 'hidden' : getWordStatus(w));
+      const hiddenN = tally.get('hidden') || 0;
+      const total = [...tally.values()].reduce((a, b) => a + b, 0) - hiddenN;
+      const labels = [['new', 'Нове'], ['learn', 'Вчу'], ['know', 'Знаю'], ['master', 'Засвоєно']].concat(hiddenN > 0 || wordFilterStatus === 'hidden' ? [['hidden', 'Приховані']] : []);
       return `<option value="all" ${wordFilterStatus === 'all' ? 'selected' : ''}>Усі статуси (${total})</option>`
         + labels.map(([id, label]) => `<option value="${id}" ${wordFilterStatus === id ? 'selected' : ''}>${label} (${tally.get(id) || 0})</option>`).join('');
     }
@@ -4350,7 +4580,7 @@ svg.icon { width: 20px; height: 20px; stroke: currentColor; stroke-width: 1.8; f
     container.innerHTML = `
       <section class="panel-card">
         <div class="words-head">
-          <h3 style="font-family:var(--font-fr);">Мої слова (${state.words.length})</h3>
+          <h3 style="font-family:var(--font-fr);">Мої слова (${state.words.filter(w => !w.hidden).length})</h3>
           <div class="view-switch" role="group" aria-label="Вигляд списку">
             <button type="button" id="btnViewCompact" aria-pressed="${compactView()}" aria-label="Компактно: слово і переклад" title="Компактно">${icon('viewList')}</button>
             <button type="button" id="btnViewFull" aria-pressed="${!compactView()}" aria-label="Розгорнуто: уся інформація" title="Розгорнуто">${icon('viewCards')}</button>
@@ -4359,7 +4589,7 @@ svg.icon { width: 20px; height: 20px; stroke: currentColor; stroke-width: 1.8; f
         <div class="words-toolbar">
           <button type="button" class="btn btn-primary" id="btnAddCode">Додати з коду</button>
           <button type="button" class="btn" id="btnAddSingle">+ Слово</button>
-          ${`<button type="button" class="btn" id="btnConjTrainer" ${conjCount ? '' : 'disabled'} title="${conjCount ? '' : 'У цих дієсловах ще немає відмінювання'}">Тренажер відмінювання · ${conjCount}</button>`}
+          ${conjCount ? `<button type="button" class="btn" id="btnConjTrainer">Тренажер відмінювання · ${conjCount}</button>` : ''}
           ${canBulkDeleteTopic ? `
             ${!confirmingTopicDelete ? `
               <button type="button" class="btn btn-danger btn-sm" id="btnAskDeleteTopic" style="margin-left:auto;">
@@ -4435,8 +4665,8 @@ svg.icon { width: 20px; height: 20px; stroke: currentColor; stroke-width: 1.8; f
         savePendingProgress();
 
         state.words = state.words.filter(w => w.src !== deletedTopic);
-        if (state.settings.focusTopic === deletedTopic) {
-          state.settings.focusTopic = 'all';
+        if (focusTopicsList().includes(deletedTopic)) {
+          setFocusTopics(focusTopicsList().filter(t => t !== deletedTopic));
         }
         wordFilterSrc = 'all';
         confirmingTopicDelete = false;
@@ -4483,7 +4713,7 @@ svg.icon { width: 20px; height: 20px; stroke: currentColor; stroke-width: 1.8; f
         return `<article class="word-item" data-status="${st}">
           <div class="word-item-header">
             <div class="word-fr-line"><span class="word-fr">${escapeHtml(w.fr)}</span> ${w.pos ? `<span class="word-pos">(${escapeHtml(w.pos)})</span>` : ''}</div>
-            <div class="word-badges-row"><span class="badge">${getStatusLabel(st)}</span> ${w.src ? `<span class="badge">${escapeHtml(w.src)}</span>` : ''} ${d ? `<span class="badge">${d}</span>` : ''}</div>
+            <div class="word-badges-row"><span class="badge">${w.hidden ? 'Приховано' : getStatusLabel(st)}</span> ${w.src ? `<span class="badge">${escapeHtml(w.src)}</span>` : ''} ${d ? `<span class="badge">${d}</span>` : ''}</div>
           </div>
           <div class="word-meaning">${escapeHtml(getPromptText(w))}</div>
           ${w.ex ? `<div style="font-family:var(--font-fr); font-size:0.95rem; background:var(--bg-elevated); padding:8px; border-radius:4px;">${highlightBracketExample(w.ex)}</div>` : ''}
@@ -4503,10 +4733,11 @@ svg.icon { width: 20px; height: 20px; stroke: currentColor; stroke-width: 1.8; f
           ` : ''}
           <div class="word-item-actions">
             <span>Повторень: ${w.r || 0} ${w.added ? `· Додано: ${w.added.split('-').slice(1).reverse().join('.')}` : ''}</span>
-            <div style="display:flex;gap:6px;align-items:center;">
+            <div class="word-actions-group">
               ${speakerBtnHtml(w.fr)}
               ${compact ? `<button type="button" class="btn btn-sm" data-collapse="${w.id}">Згорнути</button>` : ''}
               <button type="button" class="btn btn-sm" data-edit="${w.id}">Редагувати</button>
+              <button type="button" class="btn btn-sm" data-hide="${w.id}" title="${w.hidden ? 'Повернути слово в навчання' : 'Прибрати зі навчання, але не видаляти'}">${w.hidden ? 'Повернути' : 'Приховати'}</button>
               ${!isConfirming ? `
                 <button type="button" class="btn btn-sm" data-askdel="${w.id}">Видалити</button>
               ` : `
@@ -4530,6 +4761,17 @@ svg.icon { width: 20px; height: 20px; stroke: currentColor; stroke-width: 1.8; f
         btn.addEventListener('click', () => {
           const w = state.words.find(item => item.id === btn.dataset.edit);
           if (w) openWordFormModal(w);
+        });
+      });
+      listEl.querySelectorAll('[data-hide]').forEach(btn => {
+        btn.addEventListener('click', async () => {
+          const w = state.words.find(item => item.id === btn.dataset.hide);
+          if (!w) return;
+          const flag = !w.hidden;
+          if (!(await setWordHidden(w, flag))) return;
+          showToast(flag ? 'Слово приховано. Повернути можна у «Слова» → статус «Приховані»' : 'Слово повернено в навчання');
+          updateNavBadge();
+          renderWordsTab(container);
         });
       });
       listEl.querySelectorAll('[data-askdel]').forEach(btn => {
