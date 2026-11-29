@@ -1,4 +1,4 @@
-// Тренажер відмінювання: у «Словах» → «Дієслова» → кнопка; бере дієслова з готовим відмінюванням.
+// Тренажер відмінювання: плитка «Відмінювання» серед режимів; бере дієслова з готовим відмінюванням з навчального пулу.
 const test = require('node:test');
 const assert = require('node:assert');
 const { loadApp } = require('./harness');
@@ -32,12 +32,26 @@ test('Форми беруться і з рядків, і з {p, v}; псевдо
   assert.deepEqual(JSON.parse(JSON.stringify(a.fn('conjTensesOf')(chanter))), ['present', 'passe_compose', 'subjonctif']);
 });
 
-test('Кандидати: лише дієслова з відмінюванням; тема звужує вибір', async () => {
-  const a = await setup(); const cand = a.fn('conjTrainerCandidates');
-  const all = cand({ status: 'all', pos: 'all', src: 'all', query: '' });
-  assert.deepEqual(all.map(w => w.fr).sort(), ['aller', 'chanter'], 'rire без відмінювання, chanson не дієслово');
-  const music = cand({ status: 'all', pos: 'all', src: 'Музика', query: '' });
-  assert.deepEqual(music.map(w => w.fr), ['chanter']);
+test('Слова тренажера: лише дієслова з відмінюванням; теми та «Вивчені / нові» звужують вибір', async () => {
+  const a = await setup(); const words = () => a.fn('conjTrainerWords')().map(w => w.fr).sort();
+  assert.deepEqual(words(), ['aller', 'chanter'], 'rire без відмінювання, chanson не дієслово');
+  a.fn('setFocusTopics')(['Музика']);
+  assert.deepEqual(words(), ['chanter']);
+  a.fn('setFocusTopics')(['Рух']);
+  assert.deepEqual(words(), ['aller']);
+  a.fn('setFocusTopics')([]);
+  a.api.state.words.find(w => w.fr === 'aller').r = 0; // нове слово
+  assert.deepEqual(words(), ['chanter'], '«Вивчені»: нове дієслово не береться');
+  a.api.state.settings.trainScope = 'all';
+  assert.deepEqual(words(), ['aller', 'chanter'], '«Вивчені + нові»: береться');
+});
+
+test('Підпис зони тренажера: теми й режим слів', async () => {
+  const a = await setup(); const label = a.fn('conjScopeLabel');
+  assert.equal(label(), 'усі теми · вивчені');
+  a.fn('setFocusTopics')(['Музика', 'Рух']);
+  a.api.state.settings.trainScope = 'all';
+  assert.equal(label(), 'Музика, Рух · вивчені + нові');
 });
 
 test('Перевірка відповіді: правильна, із займенником, апостроф, акценти значущі, (e)', async () => {
@@ -58,7 +72,7 @@ test('Перевірка відповіді: правильна, із займе
 
 test('Вправи: не більше за ліміт, лише обрані часи, без повторів', async () => {
   const a = await setup(); const build = a.fn('buildConjQuestions');
-  const qs = build(a.fn('conjTrainerCandidates')({ status: 'all', pos: 'all', src: 'all', query: '' }), ['present'], 10);
+  const qs = build(a.fn('conjTrainerWords')(), ['present'], 10);
   assert.equal(qs.length, 10);
   assert.ok(qs.every(q => q.tenseId === 'present'));
   assert.equal(new Set(qs.map(q => q.word.fr + q.idx)).size, 10, 'комбінації різні');
@@ -66,18 +80,32 @@ test('Вправи: не більше за ліміт, лише обрані ч�
   assert.equal(few.length, 6, 'форм менше, ніж ліміт — вправ стільки, скільки є');
 });
 
-test('Кнопка тренажера: завжди є, з лічильником дієслів', async () => {
+test('Плитка «Відмінювання» є серед режимів; з вкладки «Слова» кнопку прибрано', async () => {
   const a = await setup();
-  const html = () => { const el = a.el('x'); a.fn('renderWordsTab')(el); return el.innerHTML; };
-  a.api.fn("(wordFilterPos = 'all')");
-  assert.match(html(), /id="btnConjTrainer"[^>]*>Тренажер відмінювання · 2</, 'кнопка є одразу, без фільтра «Дієслова»');
-  a.api.fn("(wordFilterPos = 'verbe')");
-  assert.match(html(), /id="btnConjTrainer"[^>]*>Тренажер відмінювання · 2</);
-  a.api.fn("(wordFilterSrc = 'Рух')");
-  assert.match(html(), /Тренажер відмінювання · 1</, 'тема Рух → одне дієслово');
-  a.api.fn("(wordFilterSrc = 'Музика')");
-  a.api.state.words[0].conj = null;
-  assert.equal(html().includes('btnConjTrainer'), false, 'немає відмінювання → кнопки взагалі немає, щоб не лишати неактивну без пояснення');
+  assert.ok(a.api.MODES_META.some(m => m.id === 'conj' && m.name === 'Відмінювання'));
+  const el = a.el('x'); a.fn('renderWordsTab')(el);
+  assert.equal(el.innerHTML.includes('btnConjTrainer'), false, 'єдиний вхід — серед режимів');
+  const html = require('fs').readFileSync(require('path').join(__dirname, '..', 'index.html'), 'utf8');
+  assert.match(html, /\n    conj:\s+'<path/, 'іконка режиму');
+  assert.match(html, /modeId === 'conj'[\s\S]{0,400}runConjTrainer\(main, words, conjScopeLabel\(\)\)/, 'плитка запускає тренажер');
+});
+
+test('startMode(conj) відкриває тренажер у головному вікні, а без дієслів лишає екран режимів', async () => {
+  const a = await setup(); const mv = a.el('mainView');
+  a.fn('startMode')('conj');
+  assert.match(mv.innerHTML, /Тренажер відмінювання/);
+  assert.match(mv.innerHTML, /2 дієслова · усі теми · вивчені/);
+  const b = await setup(); const mv2 = b.el('mainView');
+  b.api.state.words.forEach(w => { w.conj = null; });
+  b.fn('startMode')('conj');
+  assert.equal(mv2.innerHTML.includes('Тренажер відмінювання'), false, 'без дієслів тренажер не відкривається');
+});
+
+test('Кнопка «Назад» веде до режимів', async () => {
+  const a = await setup();
+  const { container } = open(a, a.api.state.words.slice(0, 2));
+  assert.match(container.innerHTML, /id="cjBack">← До режимів</);
+  assert.equal(container.innerHTML.includes('До слів'), false);
 });
 
 function open(a, words) {
