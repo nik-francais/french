@@ -299,6 +299,19 @@ svg.icon { width: 20px; height: 20px; stroke: currentColor; stroke-width: 1.8; f
 .gender-full { font-family:var(--font-fr); font-size:1.4rem; font-weight:700; }
 .gender-hint { margin:10px 0 0; padding:10px 14px; border-radius:var(--radius); background:var(--bg-elevated); font-size:var(--fs-small); color:var(--text-main); text-align:center; }
 .gender-hint.exception { font-weight:600; }
+.sent-slot { min-height:64px; display:flex; flex-wrap:wrap; align-content:flex-start; gap:8px; padding:12px; margin:14px 0 12px; border:2px dashed var(--border); border-radius:var(--radius-card); background:var(--bg-elevated); }
+.sent-slot.ok { border-style:solid; border-color:var(--success); background:var(--success-soft); }
+.sent-slot.err { border-style:solid; border-color:var(--danger); background:var(--danger-soft); }
+.sent-slot-hint { color:var(--text-muted); font-size:var(--fs-small); align-self:center; }
+.sent-bank { display:flex; flex-wrap:wrap; gap:8px; min-height:52px; margin-bottom:14px; }
+.sent-chip { min-height:44px; padding:8px 14px; border:1.5px solid var(--border); border-radius:10px; background:var(--bg-card); color:var(--text-main); font-family:var(--font-fr); font-size:1.05rem; font-weight:600; cursor:pointer; }
+.sent-chip:hover:not(:disabled) { border-color:var(--accent); }
+.sent-chip:disabled { cursor:default; }
+.sent-slot .sent-chip { background:var(--bg-card); }
+.sent-answer { display:flex; align-items:center; gap:10px; margin-top:12px; padding:10px 14px; border-radius:var(--radius); background:var(--bg-elevated); font-family:var(--font-fr); font-size:1.05rem; }
+.sent-answer .sent-label { font-size:var(--fs-small); color:var(--text-muted); }
+.sent-actions { display:flex; gap:10px; }
+.sent-actions .btn { flex:1; }
 .scope-note { margin:0 0 14px; font-size:var(--fs-small); color:var(--text-muted); }
 .study-example { font-family: var(--font-fr); font-size: 1.05rem; line-height: 1.45; padding: 12px 14px; background: var(--bg-elevated); border-radius: var(--radius); margin-bottom: 14px; display: flex; align-items: center; justify-content: space-between; gap: 12px; }
 /* Цільове слово в прикладі: м'яка акцентна плашка замість помаранчевого підкреслення зошита */
@@ -2282,6 +2295,7 @@ svg.icon { width: 20px; height: 20px; stroke: currentColor; stroke-width: 1.8; f
     choice:     '<path d="M21.8 10A10 10 0 1 1 17 3.3"/><path d="m9 11 3 3L22 4"/>',
     gender:     '<rect width="18" height="18" x="3" y="3" rx="2"/><path d="M12 3v18"/>',
     conj:       '<path d="M4 6h10M4 12h16M4 18h8"/><path d="m17 15 3 3-3 3"/>',
+    sentence:   '<path d="M4 7h6M13 7h7M4 12h3M10 12h10M4 17h8M15 17h5"/>',
     write:      '<path d="M2 6h9"/><path d="M2 11h6"/><path d="M2 16h4"/><path d="M18.4 2.6a2 2 0 0 1 2.8 2.8L14 12.7l-3.5.8.8-3.5z"/>',
     dictation:  '<path d="M3 14h3a2 2 0 0 1 2 2v3a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-7a9 9 0 0 1 18 0v7a2 2 0 0 1-2 2h-1a2 2 0 0 1-2-2v-3a2 2 0 0 1 2-2h3"/>',
     context:    '<path d="M12 7v14"/><path d="M3 18a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1h5a4 4 0 0 1 4 4 4 4 0 0 1 4-4h5a1 1 0 0 1 1 1v13a1 1 0 0 1-1 1h-6a3 3 0 0 0-3 3 3 3 0 0 0-3-3z"/>',
@@ -2395,6 +2409,7 @@ svg.icon { width: 20px; height: 20px; stroke: currentColor; stroke-width: 1.8; f
     { id: 'choice', name: 'Вибір', desc: 'Вибір з варіантів' },
     { id: 'gender', name: 'Рід', desc: 'Чоловічий чи жіночий' },
     { id: 'conj', name: 'Відмінювання', desc: 'Дієслова за часами' },
+    { id: 'sentence', name: 'Склади речення', desc: 'Збери за перекладом' },
     { id: 'write', name: 'Напиши', desc: 'Введення з клавіатури' },
     { id: 'dictation', name: 'Диктант', desc: 'Запис на слух' },
     { id: 'context', name: 'У контексті', desc: 'Заповнення пропусків' },
@@ -2854,6 +2869,7 @@ svg.icon { width: 20px; height: 20px; stroke: currentColor; stroke-width: 1.8; f
     else if (modeId === 'blitz') runBlitzMode(main, restoredState);
     else if (modeId === 'choice') runChoiceMode(main, restoredState);
     else if (modeId === 'gender') runGenderMode(main, restoredState);
+    else if (modeId === 'sentence') runSentenceMode(main, restoredState);
     else if (modeId === 'conj') {
       const words = conjTrainerWords();
       if (!words.length) { showToast('Немає дієслів з відмінюванням у вибраних словах: обери інші теми або «Вивчені + нові»'); renderCurrentTab(); return; }
@@ -3307,6 +3323,154 @@ svg.icon { width: 20px; height: 20px; stroke: currentColor; stroke-width: 1.8; f
     }
     window.addEventListener('keydown', onK);
     activeSessionCleanup = () => window.removeEventListener('keydown', onK);
+    syncSession();
+    render();
+  }
+
+  /* =========================================================
+   * РЕЖИМ «СКЛАДИ РЕЧЕННЯ»
+   * Береться вже наявний приклад (ex) з перекладом (context_translation):
+   * учень збирає французьке речення зі слів, що розсипані. Оновлювати слова не треба.
+   * ========================================================= */
+  const SENT_MIN_WORDS = 3;
+  const SENT_MAX_WORDS = 14;
+  // Слова речення (без квадратних дужок) або null, якщо слово не підходить для режиму.
+  function sentenceTokens(w) {
+    if (!w || !w.ex || !String(w.context_translation || '').trim()) return null;
+    const plain = String(w.ex).replace(/[\[\]]/g, '').replace(/\s+/g, ' ').trim();
+    const tokens = plain.split(' ').filter(Boolean);
+    return (tokens.length >= SENT_MIN_WORDS && tokens.length <= SENT_MAX_WORDS) ? tokens : null;
+  }
+  const sentNorm = t => String(t).replace(/[’‘`]/g, "'");
+  // order — індекси слів у тому порядку, у якому їх склав учень.
+  function sentenceCorrect(tokens, order) {
+    return order.length === tokens.length && order.every((ti, k) => sentNorm(tokens[ti]) === sentNorm(tokens[k]));
+  }
+  // Перемішування, яке не віддає вже готове речення.
+  function sentenceBank(tokens) {
+    const base = tokens.map((_, i) => i);
+    let bank = shuffle(base);
+    for (let tries = 0; tries < 10 && sentenceCorrect(tokens, bank); tries++) bank = shuffle(base);
+    return bank;
+  }
+
+  function runSentenceMode(container, restored = null) {
+    let qs = [];
+    let idx = 0;
+    let ansd = false;
+    let ok = false;
+    let tokens = [];
+    let bank = [];
+    let placed = [];
+    const res = [];
+
+    if (restored && Array.isArray(restored.wordIds)) {
+      qs = restored.wordIds.map(id => state.words.find(w => w.id === id)).filter(w => w && sentenceTokens(w));
+      idx = restored.idx || 0;
+      if (Array.isArray(restored.results)) {
+        restored.results.forEach(r => {
+          const w = state.words.find(x => x.id === r.id);
+          if (w) res.push({ word: w, ok: r.ok });
+        });
+      }
+    } else {
+      qs = pickStudyWords(roundSize(), w => sentenceTokens(w));
+    }
+    if (qs.length === 0 || idx >= qs.length) {
+      showToast('Немає прикладів з перекладом. Для цього режиму в слові потрібні приклад (ex) і його переклад (context_translation).');
+      exitToDashboard();
+      return;
+    }
+
+    function startQuestion() {
+      tokens = sentenceTokens(qs[idx]);
+      bank = sentenceBank(tokens);
+      placed = [];
+      ansd = false; ok = false;
+    }
+    function syncSession() {
+      activeRoundState = { mode: 'sentence', wordIds: qs.map(w => w.id), idx, results: res.map(r => ({ id: r.word.id, ok: r.ok })) };
+      saveActiveSessionProgress();
+    }
+    const chip = (ti, attr, val = ti) => `<button type="button" class="sent-chip" ${attr}="${val}" ${ansd ? 'disabled' : ''}>${escapeHtml(tokens[ti])}</button>`;
+
+    function render() {
+      const w = qs[idx];
+      const full = tokens.join(' ');
+      container.innerHTML = `
+      <div class="session-header">
+        <button class="btn btn-sm" id="btnEx">← До режимів</button>
+        <span class="session-progress">Склади речення · ${idx + 1} / ${qs.length}</span>
+      </div>
+      <section class="study-card">
+        <div class="instruction-text">Склади французьке речення за перекладом</div>
+        <div class="study-prompt" style="font-size:1.25rem;">${escapeHtml(w.context_translation)}</div>
+        <div class="sent-slot${ansd ? (ok ? ' ok' : ' err') : ''}" id="sentSlot">
+          ${placed.length ? placed.map((ti, pos) => chip(ti, 'data-placed', pos)).join('') : '<span class="sent-slot-hint">Торкайся слів нижче в потрібному порядку</span>'}
+        </div>
+        ${ansd ? `
+          <div class="sent-answer"><span class="sent-label">${ok ? 'Вірно' : 'Правильно'}:</span><span>${highlightBracketExample(w.ex)}</span>${speakerBtnHtml(full)}</div>
+          <button type="button" class="btn btn-primary btn-next" id="bNx">Далі ${icon('arrowRight')}</button>` : `
+          <div class="sent-bank">${bank.map(ti => chip(ti, 'data-bank')).join('')}</div>
+          <div class="sent-actions">
+            <button type="button" class="btn" id="bReset" ${placed.length ? '' : 'disabled'}>Скинути</button>
+            <button type="button" class="btn btn-primary" id="bCheck" ${bank.length ? 'disabled' : ''}>Перевірити</button>
+          </div>`}
+      </section>`;
+      container.querySelector('#btnEx').addEventListener('click', exitToDashboard);
+      container.querySelectorAll('[data-bank]').forEach(b => b.addEventListener('click', () => place(Number(b.dataset.bank))));
+      container.querySelectorAll('[data-placed]').forEach(b => b.addEventListener('click', () => unplace(Number(b.dataset.placed))));
+      speakerCancelsAutoNext(container);
+      if (ansd) container.querySelector('#bNx').addEventListener('click', next);
+      else {
+        container.querySelector('#bReset').addEventListener('click', reset);
+        container.querySelector('#bCheck').addEventListener('click', check);
+      }
+    }
+
+    function place(ti) {
+      if (ansd) return;
+      const at = bank.indexOf(ti);
+      if (at < 0) return;
+      bank.splice(at, 1);
+      placed.push(ti);
+      render();
+    }
+    function unplace(pos) {
+      if (ansd || pos < 0 || pos >= placed.length) return;
+      bank.push(placed.splice(pos, 1)[0]);
+      render();
+    }
+    function reset() {
+      if (ansd) return;
+      bank = bank.concat(placed);
+      placed = [];
+      render();
+    }
+    function check() {
+      if (ansd || bank.length) return;
+      ansd = true;
+      ok = sentenceCorrect(tokens, placed);
+      recordDailyActivity(false, ok);
+      saveLocalStats();
+      res.push({ word: qs[idx], ok });
+      render();
+      if (ok) scheduleAutoNext(next);
+    }
+    function next() {
+      cancelAutoNext();
+      idx++;
+      if (idx >= qs.length) { renderRoundSummary(container, 'sentence', res); return; }
+      startQuestion(); syncSession(); render();
+    }
+    function onK(e) {
+      if (e.key !== 'Enter') return;
+      if (ansd) { e.preventDefault(); next(); }
+      else if (!bank.length) { e.preventDefault(); check(); }
+    }
+    window.addEventListener('keydown', onK);
+    activeSessionCleanup = () => window.removeEventListener('keydown', onK);
+    startQuestion();
     syncSession();
     render();
   }
