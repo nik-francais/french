@@ -287,6 +287,11 @@ svg.icon { width: 20px; height: 20px; stroke: currentColor; stroke-width: 1.8; f
 .scope-btn { flex:1; min-height:44px; display:inline-flex; align-items:center; justify-content:center; gap:8px; padding:0 12px; border:0; border-radius:var(--radius-pill); background:transparent; color:var(--text-muted); font:inherit; font-size:var(--fs-small); font-weight:600; cursor:pointer; }
 .scope-btn b { font-weight:700; }
 .scope-btn[aria-pressed="true"] { background:var(--bg-card); color:var(--accent); box-shadow:0 1px 3px rgba(0,0,0,.12); }
+.gender-meaning { margin:4px 0 6px; font-size:1.05rem; color:var(--text-muted); }
+.gender-answer { display:flex; align-items:center; justify-content:center; gap:10px; margin-top:16px; }
+.gender-full { font-family:var(--font-fr); font-size:1.4rem; font-weight:700; }
+.gender-hint { margin:10px 0 0; padding:10px 14px; border-radius:var(--radius); background:var(--bg-elevated); font-size:var(--fs-small); color:var(--text-main); text-align:center; }
+.gender-hint.exception { font-weight:600; }
 .scope-note { margin:0 0 14px; font-size:var(--fs-small); color:var(--text-muted); }
 .study-example { font-family: var(--font-fr); font-size: 1.05rem; line-height: 1.45; padding: 12px 14px; background: var(--bg-elevated); border-radius: var(--radius); margin-bottom: 14px; display: flex; align-items: center; justify-content: space-between; gap: 12px; }
 /* Цільове слово в прикладі: м'яка акцентна плашка замість помаранчевого підкреслення зошита */
@@ -2268,6 +2273,7 @@ svg.icon { width: 20px; height: 20px; stroke: currentColor; stroke-width: 1.8; f
   const ICONS = {
     cards:      '<path d="M2 7v10"/><path d="M6 5v14"/><rect width="12" height="18" x="10" y="3" rx="2"/>',
     choice:     '<path d="M21.8 10A10 10 0 1 1 17 3.3"/><path d="m9 11 3 3L22 4"/>',
+    gender:     '<rect width="18" height="18" x="3" y="3" rx="2"/><path d="M12 3v18"/>',
     write:      '<path d="M2 6h9"/><path d="M2 11h6"/><path d="M2 16h4"/><path d="M18.4 2.6a2 2 0 0 1 2.8 2.8L14 12.7l-3.5.8.8-3.5z"/>',
     dictation:  '<path d="M3 14h3a2 2 0 0 1 2 2v3a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-7a9 9 0 0 1 18 0v7a2 2 0 0 1-2 2h-1a2 2 0 0 1-2-2v-3a2 2 0 0 1 2-2h3"/>',
     context:    '<path d="M12 7v14"/><path d="M3 18a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1h5a4 4 0 0 1 4 4 4 4 0 0 1 4-4h5a1 1 0 0 1 1 1v13a1 1 0 0 1-1 1h-6a3 3 0 0 0-3 3 3 3 0 0 0-3-3z"/>',
@@ -2379,6 +2385,7 @@ svg.icon { width: 20px; height: 20px; stroke: currentColor; stroke-width: 1.8; f
   const MODES_META = [
     { id: 'cards', name: 'Картки', desc: 'Класичний перегляд' },
     { id: 'choice', name: 'Вибір', desc: 'Вибір з варіантів' },
+    { id: 'gender', name: 'Рід', desc: 'Чоловічий чи жіночий' },
     { id: 'write', name: 'Напиши', desc: 'Введення з клавіатури' },
     { id: 'dictation', name: 'Диктант', desc: 'Запис на слух' },
     { id: 'context', name: 'У контексті', desc: 'Заповнення пропусків' },
@@ -2837,6 +2844,7 @@ svg.icon { width: 20px; height: 20px; stroke: currentColor; stroke-width: 1.8; f
     if (modeId === 'cards') runCardsMode(main, restoredState);
     else if (modeId === 'blitz') runBlitzMode(main, restoredState);
     else if (modeId === 'choice') runChoiceMode(main, restoredState);
+    else if (modeId === 'gender') runGenderMode(main, restoredState);
     else if (modeId === 'write') runWriteMode(main, restoredState);
     else if (modeId === 'dictation') runDictationMode(main, restoredState);
     else if (modeId === 'context') runContextMode(main, restoredState);
@@ -3153,6 +3161,140 @@ svg.icon { width: 20px; height: 20px; stroke: currentColor; stroke-width: 1.8; f
     window.addEventListener('keydown', onK);
     activeSessionCleanup = () => window.removeEventListener('keydown', onK);
     setup();
+  }
+
+  /* =========================================================
+   * РЕЖИМ «РІД»: le чи la? (за мотивами вправи G-02 з Банку вправ)
+   * Береться лише з іменників, у яких у частині мови чітко вказано рід. Не змінює розклад повторення,
+   * але рахується як активність дня (серія, календар).
+   * ========================================================= */
+  function genderOf(w) {
+    const pos = String(w.pos || '');
+    if (posGroupId(pos) !== 'nom') return null;
+    const m = /\bmasculin\b/i.test(pos), f = /\bf[ée]minin\b/i.test(pos);
+    return m === f ? null : (m ? 'm' : 'f');   // немає роду або обидва (un élève / une élève) → не питаємо
+  }
+  function stripArticle(fr) {
+    return String(fr || '').trim().replace(/^(?:(?:le|la|les|un|une|des|du|de la)\s+|(?:l|d)['’]\s*)/i, '');
+  }
+  /* Суфікси з надійними правилами та відомі винятки. Підказку показуємо лише коли слово відповідає правилу або є
+     винятком; невідоме слово підказки не отримує, щоб не вчити хибного. */
+  const GENDER_RULES = [
+    { suf: 'tion', g: 'f', ex: [] },
+    { suf: 'sion', g: 'f', ex: [] },
+    { suf: 'xion', g: 'f', ex: [] },
+    { suf: 'té', g: 'f', ex: ['été', 'comité', 'côté', 'traité', 'pâté', 'député', 'invité', 'doigté'] },
+    { suf: 'ure', g: 'f', ex: ['murmure', 'mercure', 'augure', 'parjure'] },
+    { suf: 'ette', g: 'f', ex: ['squelette'] },
+    { suf: 'ance', g: 'f', ex: [] },
+    { suf: 'ence', g: 'f', ex: ['silence'] },
+    { suf: 'ie', g: 'f', ex: ['parapluie', 'génie', 'incendie', 'foie'] },
+    { suf: 'ment', g: 'm', ex: ['jument'] },
+    { suf: 'age', g: 'm', ex: ['image', 'page', 'plage', 'cage', 'nage', 'rage'] },
+    { suf: 'isme', g: 'm', ex: [] },
+    { suf: 'eau', g: 'm', ex: ['eau', 'peau'] },
+    { suf: 'oir', g: 'm', ex: [] },
+    { suf: 'ier', g: 'm', ex: [] }
+  ];
+  function genderHint(w) {
+    const g = genderOf(w);
+    if (!g || /\bpluriel\b/i.test(String(w.pos || ''))) return null;
+    const bare = stripArticle(w.fr).toLowerCase();
+    if (!bare || /\s/.test(bare)) return null;         // словосполучення: правило за суфіксом не працює
+    const name = { m: 'masculin', f: 'féminin' };
+    const rule = GENDER_RULES.filter(r => bare.endsWith(r.suf)).sort((a, b) => b.suf.length - a.suf.length)[0];
+    if (!rule) return null;
+    if (rule.ex.includes(bare)) return { kind: 'exception', text: `Виняток! Зазвичай -${rule.suf} ➜ ${name[rule.g]}, але тут ${name[g]}.` };
+    if (rule.g === g) return { kind: 'rule', text: `Підказка: -${rule.suf} ➜ ${name[g]}.` };
+    return null;
+  }
+
+  function runGenderMode(container, restored = null) {
+    let qs = [];
+    let idx = 0;
+    let ansd = false;
+    let chosen = null;
+    const res = [];
+
+    if (restored && Array.isArray(restored.wordIds)) {
+      qs = restored.wordIds.map(id => state.words.find(w => w.id === id)).filter(w => w && genderOf(w));
+      idx = restored.idx || 0;
+      if (Array.isArray(restored.results)) {
+        restored.results.forEach(r => {
+          const w = state.words.find(x => x.id === r.id);
+          if (w) res.push({ word: w, ok: r.ok });
+        });
+      }
+    } else {
+      qs = pickStudyWords(roundSize(), w => genderOf(w));
+    }
+    if (qs.length === 0 || idx >= qs.length) {
+      showToast('Немає іменників з відомим родом. У частині мови має бути «nom masculin» або «nom féminin».');
+      exitToDashboard();
+      return;
+    }
+
+    function syncSession() {
+      activeRoundState = { mode: 'gender', wordIds: qs.map(w => w.id), idx, results: res.map(r => ({ id: r.word.id, ok: r.ok })) };
+      saveActiveSessionProgress();
+    }
+
+    function render() {
+      const w = qs[idx];
+      const g = genderOf(w);
+      const hint = ansd ? genderHint(w) : null;
+      const optState = k => !ansd ? '' : (k === g ? 'correct' : (k === chosen ? 'wrong' : ''));
+      container.innerHTML = `
+      <div class="session-header">
+        <button class="btn btn-sm" id="btnEx">← До режимів</button>
+        <span class="session-progress">Рід · ${idx + 1} / ${qs.length}</span>
+      </div>
+      <section class="study-card">
+        <div class="instruction-text">Який рід у цього слова?</div>
+        <div class="study-prompt">${escapeHtml(stripArticle(w.fr))}</div>
+        <div class="gender-meaning">${escapeHtml(getPromptText(w))}</div>
+        <div class="options-grid">
+          ${optionHtml(0, 'le · un (masculin)', optState('m'), 'data-g="m"', ansd)}
+          ${optionHtml(1, 'la · une (féminin)', optState('f'), 'data-g="f"', ansd)}
+        </div>
+        ${ansd ? `
+          <div class="gender-answer">
+            <span class="gender-full">${escapeHtml(w.fr)}</span>${speakerBtnHtml(w.fr)}
+          </div>
+          ${hint ? `<div class="gender-hint ${hint.kind}">${escapeHtml(hint.text)}</div>` : ''}
+          <button type="button" class="btn btn-primary btn-next" id="bNx">Далі ${icon('arrowRight')}</button>` : ''}
+      </section>`;
+      container.querySelector('#btnEx').addEventListener('click', exitToDashboard);
+      container.querySelectorAll('[data-g]').forEach(b => b.addEventListener('click', () => choose(b.dataset.g)));
+      speakerCancelsAutoNext(container);
+      if (ansd) container.querySelector('#bNx').addEventListener('click', next);
+    }
+
+    function choose(k) {
+      if (ansd) return;
+      ansd = true; chosen = k;
+      const w = qs[idx];
+      const ok = (k === genderOf(w));
+      recordDailyActivity(false, ok);
+      saveLocalStats();
+      res.push({ word: w, ok });
+      render();
+      if (ok) scheduleAutoNext(next);
+    }
+    function next() {
+      cancelAutoNext();
+      idx++; ansd = false; chosen = null;
+      if (idx >= qs.length) renderRoundSummary(container, 'gender', res);
+      else { syncSession(); render(); }
+    }
+    function onK(e) {
+      if (!ansd && (e.key === '1' || e.key === '2')) choose(e.key === '1' ? 'm' : 'f');
+      else if (ansd && e.key === 'Enter') { e.preventDefault(); next(); }
+    }
+    window.addEventListener('keydown', onK);
+    activeSessionCleanup = () => window.removeEventListener('keydown', onK);
+    syncSession();
+    render();
   }
 
   /* =========================================================
