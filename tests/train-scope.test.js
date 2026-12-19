@@ -74,11 +74,11 @@ function dash(a) {
       return [];
     }
   };
-  a.fn('renderStudyDashboard')(container);
+  a.fn('renderPracticeTab')(container);
   return { container, handlers };
 }
 
-test('Головний екран: чипи тем, кілька можна обрати, «Усі» скидає', async () => {
+test('Практика: чипи тем, кілька можна обрати, «Усі» скидає', async () => {
   const a = await set(MIX());
   let { container, handlers } = dash(a);
   assert.match(container.innerHTML, /data-topic="Адмін"[^>]*>Адмін · 2</);
@@ -113,7 +113,7 @@ test('Перемикач «Вивчені / Вивчені + нові» пока
   assert.match(container.innerHTML, /data-scope="all" aria-pressed="true"/);
 });
 
-test('Без вивчених слів головний екран підказує почати з «Карток»', async () => {
+test('Без вивчених слів «Практика» підказує почати з «Карток»', async () => {
   const a = await set([W('x1', 'T', 0)]);
   const { container } = dash(a);
   assert.match(container.innerHTML, /Вивчених слів ще немає/);
