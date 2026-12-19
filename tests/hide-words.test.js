@@ -122,10 +122,10 @@ test('Кнопка «Приховати» ховає слово, «Поверн�
   setStatus(a, 'all');
 });
 
-test('Теми на головному екрані рахують лише неприховані слова', async () => {
+test('Теми на вкладці «Практика» рахують лише неприховані слова', async () => {
   const a = await set([W('a', 'T'), W('b', 'T', { hidden: true }), W('c', 'U')]);
   const container = { innerHTML: '', querySelector: () => ({ addEventListener() {}, scrollLeft: 0 }), querySelectorAll: () => [] };
-  a.fn('renderStudyDashboard')(container);
+  a.fn('renderPracticeTab')(container);
   assert.match(container.innerHTML, /Усі · 2</);
   assert.match(container.innerHTML, /data-topic="T"[^>]*>T · 1</);
 });

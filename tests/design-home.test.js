@@ -69,7 +69,7 @@ test('Навігація внизу: чотири рівні колонки, saf
 
   const markup = HTML.slice(HTML.indexOf('<nav class="nav-tabs">'), HTML.indexOf('</nav>'));
   const tabs = [...markup.matchAll(/data-tab="(\w+)"/g)].map(m => m[1]);
-  assert.deepEqual(tabs, ['study', 'words', 'progress', 'settings'], 'склад вкладок змінився');
+  assert.deepEqual(tabs, ['study', 'practice', 'words', 'progress'], 'склад вкладок змінився');
   assert.ok(!/Вчитель/.test(markup), 'вкладки «Вчитель» у застосунку немає');
 
   // Вміст не повинен ховатися під панеллю
