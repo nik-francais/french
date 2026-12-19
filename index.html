@@ -561,6 +561,33 @@ svg.icon { width: 20px; height: 20px; stroke: currentColor; stroke-width: 1.8; f
 .view-switch button .icon { width:17px; height:17px; }
 .view-switch button[aria-pressed="true"] { background:var(--bg-card); color:var(--accent); box-shadow:0 1px 3px rgba(0,0,0,.12); }
 .word-list.is-compact { gap:6px; }
+.word-group-title { margin: 14px 2px 2px; font-family: var(--font-ui); font-size: var(--fs-micro); font-weight: 600; text-transform: uppercase; letter-spacing: 0.5px; color: var(--text-muted); display: flex; align-items: center; gap: 8px; }
+.word-group-title:first-child { margin-top: 2px; }
+.word-group-title span { font-family: var(--font-mono); font-weight: 500; }
+.word-list.is-stack { gap: 0; }
+.stack-wrap { position: relative; margin: 8px 14px 34px; }
+.stack-card { background: var(--bg-card); border: 1px solid var(--border); border-radius: var(--radius-card); }
+.stack-back1, .stack-back2 { position: absolute; }
+.stack-back1 { left: 12px; right: 12px; top: 12px; bottom: -12px; background: var(--bg-elevated); }
+.stack-back2 { left: 24px; right: 24px; top: 24px; bottom: -24px; opacity: .7; }
+.stack-front { position: relative; padding: 22px; border-top: 4px solid var(--st-new); box-shadow: var(--shadow); min-height: 330px; display: flex; flex-direction: column; }
+.stack-front[data-status="learn"] { border-top-color: var(--st-learn); }
+.stack-front[data-status="know"] { border-top-color: var(--st-know); }
+.stack-front[data-status="master"] { border-top-color: var(--st-master); }
+.stack-top { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.stack-topic { font-family: var(--font-mono); font-size: var(--fs-micro); color: var(--text-muted); }
+.stack-fr { font-size: 2rem; line-height: 1.1; margin-top: 28px; overflow-wrap: anywhere; }
+.stack-pos { font-size: var(--fs-small); color: var(--text-muted); margin-top: 6px; }
+.stack-sep { height: 1px; background: var(--border); margin: 18px 0; }
+.stack-tr { font-family: var(--font-fr); font-size: 1.4rem; color: var(--accent); overflow-wrap: anywhere; }
+.stack-ex { font-family: var(--font-fr); font-style: italic; margin-top: 16px; line-height: 1.45; }
+.stack-ex-tr { font-family: var(--font-ui); font-style: normal; font-size: var(--fs-small); color: var(--text-muted); margin-top: 4px; }
+.stack-actions { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; margin-top: auto; padding-top: 18px; }
+.stack-more { margin-top: 0; padding-top: 10px; }
+.stack-pager { display: flex; justify-content: center; align-items: center; gap: 22px; }
+.stack-pager .icon-btn { width: 44px; height: 44px; }
+.stack-pager .icon-btn:disabled { opacity: .35; cursor: default; }
+.stack-count { font-family: var(--font-mono); font-size: var(--fs-small); color: var(--text-muted); min-width: 80px; text-align: center; }
 .word-row { display:flex; align-items:center; gap:4px; background:var(--bg-card); border:1px solid var(--border); border-left:4px solid var(--st-new); border-radius:var(--radius); padding:2px 6px 2px 0; }
 .word-row[data-status="learn"] { border-left-color: var(--st-learn); }
 .word-row[data-status="know"] { border-left-color: var(--st-know); }
@@ -2332,10 +2359,13 @@ svg.icon { width: 20px; height: 20px; stroke: currentColor; stroke-width: 1.8; f
     compass:    '<circle cx="12" cy="12" r="10"/><polygon points="16.24 7.76 14.12 14.12 7.76 16.24 9.88 9.88 16.24 7.76"/>',
     checkCheck: '<path d="M18 6 7 17l-5-5"/><path d="m22 10-7.5 7.5L13 16"/>',
     viewList: '<path d="M8 6h13"/><path d="M8 12h13"/><path d="M8 18h13"/><path d="M3 6h.01"/><path d="M3 12h.01"/><path d="M3 18h.01"/>',
+    viewStack: '<rect width="14" height="12" x="5" y="9" rx="2"/><path d="M7 5h10"/><path d="M9 2h6"/>',
     viewCards: '<rect width="18" height="7" x="3" y="3" rx="1"/><rect width="18" height="7" x="3" y="14" rx="1"/>',
     eye:        '<path d="M2.062 12.348a1 1 0 0 1 0-.696 10.75 10.75 0 0 1 19.876 0 1 1 0 0 1 0 .696 10.75 10.75 0 0 1-19.876 0"/><circle cx="12" cy="12" r="3"/>',
     eyeOff:     '<path d="M10.733 5.076a10.744 10.744 0 0 1 11.205 6.575 1 1 0 0 1 0 .696 10.747 10.747 0 0 1-1.444 2.49"/><path d="M14.084 14.158a3 3 0 0 1-4.242-4.242"/><path d="M17.479 17.499a10.75 10.75 0 0 1-15.417-5.151 1 1 0 0 1 0-.696 10.75 10.75 0 0 1 4.446-5.143"/><path d="m2 2 20 20"/>',
     cross:      '<path d="M18 6 6 18"/><path d="m6 6 12 12"/>',
+    chevLeft: '<path d="m15 18-6-6 6-6"/>',
+    chevRight: '<path d="m9 18 6-6-6-6"/>',
     arrowRight: '<path d="M5 12h14"/><path d="m12 5 7 7-7 7"/>',
     copy:       '<rect width="14" height="14" x="8" y="8" rx="2" ry="2"/><path d="M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2"/>',
     plus:       '<path d="M5 12h14"/><path d="M12 5v14"/>'
@@ -4835,7 +4865,12 @@ svg.icon { width: 20px; height: 20px; stroke: currentColor; stroke-width: 1.8; f
   let wordFilterSrc = 'all';
   let confirmingDeleteWordId = null;
   const expandedWordIds = new Set(); // у компактному вигляді: слова, розгорнуті дотиком
-  function compactView() { return !!(state.settings && state.settings.wordsView === 'compact'); }
+  /* Три вигляди «Слів»: компактний список, розгорнутий список і стопка карток. Вибір запам’ятовується. */
+  function wordsViewMode() { const v = state.settings && state.settings.wordsView; return v === 'compact' || v === 'stack' ? v : 'full'; }
+  function compactView() { return wordsViewMode() === 'compact'; }
+  let wordStackIdx = 0;          // яка картка стопки зараз зверху
+  let wordStackMoreId = null;    // для якого слова відкрито «Ще»
+  const stackFirstWord = (n) => Math.max(0, Math.min(wordStackIdx, n - 1));
   let confirmingTopicDelete = false;
 
   function renderWordsTab(container) {
@@ -4885,8 +4920,9 @@ svg.icon { width: 20px; height: 20px; stroke: currentColor; stroke-width: 1.8; f
         <div class="words-head">
           <h3 style="font-family:var(--font-fr);">Мої слова (${state.words.filter(w => !w.hidden).length})</h3>
           <div class="view-switch" role="group" aria-label="Вигляд списку">
-            <button type="button" id="btnViewCompact" aria-pressed="${compactView()}" aria-label="Компактно: слово і переклад" title="Компактно">${icon('viewList')}</button>
-            <button type="button" id="btnViewFull" aria-pressed="${!compactView()}" aria-label="Розгорнуто: уся інформація" title="Розгорнуто">${icon('viewCards')}</button>
+            <button type="button" id="btnViewCompact" aria-pressed="${wordsViewMode() === 'compact'}" aria-label="Компактно: слово і переклад" title="Компактно">${icon('viewList')}</button>
+            <button type="button" id="btnViewFull" aria-pressed="${wordsViewMode() === 'full'}" aria-label="Розгорнуто: уся інформація" title="Розгорнуто">${icon('viewCards')}</button>
+            <button type="button" id="btnViewStack" aria-pressed="${wordsViewMode() === 'stack'}" aria-label="Стопка карток" title="Стопка карток">${icon('viewStack')}</button>
           </div>
         </div>
         <div class="words-toolbar">
@@ -4983,6 +5019,72 @@ svg.icon { width: 20px; height: 20px; stroke: currentColor; stroke-width: 1.8; f
       if (posSel) posSel.innerHTML = posOptionsHtml();
       if (stSel) stSel.innerHTML = statusOptionsHtml();
     }
+    /* Коли показано всі теми одразу, список ділиться заголовками тем: так слова не змішуються в одну суцільну стрічку */
+    function withTopicHeadings(items, htmlArr) {
+      const srcs = new Set(items.map(w => w.src || ''));
+      if (wordFilterSrc !== 'all' || srcs.size < 2) return htmlArr.join('');
+      const order = Array.from(srcs).sort((x, y) => (x === '' ? 1 : y === '' ? -1 : x.localeCompare(y)));
+      return order.map(src => {
+        const idx = items.map((w, i) => (w.src || '') === src ? i : -1).filter(i => i >= 0);
+        return `<h4 class="word-group-title">${escapeHtml(src || 'Без теми')} <span>${idx.length}</span></h4>` + idx.map(i => htmlArr[i]).join('');
+      }).join('');
+    }
+    function stackHtml(items) {
+      wordStackIdx = stackFirstWord(items.length);
+      const w = items[wordStackIdx];
+      const st = getWordStatus(w);
+      const more = wordStackMoreId === w.id;
+      const isConfirming = (confirmingDeleteWordId === w.id);
+      return `<div class="stack-wrap">
+        <div class="stack-card stack-back2"></div><div class="stack-card stack-back1"></div>
+        <article class="stack-card stack-front" data-status="${st}" id="stackFront">
+          <div class="stack-top"><span class="badge">${w.hidden ? 'Приховано' : getStatusLabel(st)}</span>${w.src ? `<span class="stack-topic">${escapeHtml(w.src)}</span>` : ''}</div>
+          <div class="stack-fr word-fr">${escapeHtml(w.fr)}</div>
+          ${w.pos ? `<div class="stack-pos">${escapeHtml(w.pos)}</div>` : ''}
+          <div class="stack-sep"></div>
+          <div class="stack-tr">${escapeHtml(getPromptText(w))}</div>
+          ${w.ex ? `<div class="stack-ex">${highlightBracketExample(w.ex)}${w.context_translation ? `<div class="stack-ex-tr">${escapeHtml(w.context_translation)}</div>` : ''}</div>` : ''}
+          <div class="stack-actions">
+            ${speakerBtnHtml(w.fr)}
+            <button type="button" class="btn btn-sm" data-hide="${w.id}">${w.hidden ? 'Повернути' : 'Приховати'}</button>
+            <button type="button" class="btn btn-sm" data-stackmore="${w.id}" aria-expanded="${more}">Ще</button>
+          </div>
+          ${more ? `<div class="stack-actions stack-more">
+            <button type="button" class="btn btn-sm" data-edit="${w.id}">Редагувати</button>
+            ${!isConfirming ? `<button type="button" class="btn btn-sm" data-askdel="${w.id}">Видалити</button>` : `<span class="inline-confirm"><button type="button" class="btn btn-sm btn-danger" data-confirmdel="${w.id}">Так, видалити</button><button type="button" class="btn btn-sm" data-canceldel="${w.id}">Скасувати</button></span>`}
+          </div>` : ''}
+        </article>
+      </div>
+      <div class="stack-pager">
+        <button type="button" class="icon-btn" data-stack="-1" aria-label="Попереднє слово" ${wordStackIdx === 0 ? 'disabled' : ''}>${icon('chevLeft')}</button>
+        <span class="stack-count">${wordStackIdx + 1} / ${items.length}</span>
+        <button type="button" class="icon-btn" data-stack="1" aria-label="Наступне слово" ${wordStackIdx >= items.length - 1 ? 'disabled' : ''}>${icon('chevRight')}</button>
+      </div>`;
+    }
+    function wireStack(items) {
+      const go = (d) => {
+        const next = Math.max(0, Math.min(items.length - 1, wordStackIdx + d));
+        if (next === wordStackIdx) return;
+        wordStackIdx = next; wordStackMoreId = null; confirmingDeleteWordId = null;
+        renderList();
+      };
+      listEl.querySelectorAll('[data-stack]').forEach(btn => btn.addEventListener('click', () => go(Number(btn.dataset.stack))));
+      listEl.querySelectorAll('[data-stackmore]').forEach(btn => btn.addEventListener('click', () => {
+        wordStackMoreId = wordStackMoreId === btn.dataset.stackmore ? null : btn.dataset.stackmore;
+        renderList();
+      }));
+      const front = listEl.querySelector('#stackFront');
+      if (front) {
+        let x0 = null;
+        front.addEventListener('touchstart', e => { x0 = e.touches && e.touches[0] ? e.touches[0].clientX : null; }, { passive: true });
+        front.addEventListener('touchend', e => {
+          if (x0 === null) return;
+          const x1 = e.changedTouches && e.changedTouches[0] ? e.changedTouches[0].clientX : x0;
+          if (x1 - x0 > 50) go(-1); else if (x0 - x1 > 50) go(1);
+          x0 = null;
+        }, { passive: true });
+      }
+    }
     function renderList() {
       refreshFilterCounts();
       const f = currentFilters();
@@ -4992,8 +5094,10 @@ svg.icon { width: 20px; height: 20px; stroke: currentColor; stroke-width: 1.8; f
         return;
       }
       const compact = compactView();
+      const stackMode = wordsViewMode() === 'stack';
       listEl.classList.toggle('is-compact', compact);
-      listEl.innerHTML = filtered.map(w => {
+      listEl.classList.toggle('is-stack', stackMode);
+      const htmlArr = stackMode ? [] : filtered.map(w => {
         const st = getWordStatus(w);
         if (compact && !expandedWordIds.has(w.id)) {
           return `<article class="word-row" data-status="${st}">
@@ -5046,7 +5150,9 @@ svg.icon { width: 20px; height: 20px; stroke: currentColor; stroke-width: 1.8; f
             </div>
           </div>
         </article>`;
-      }).join('');
+      });
+      listEl.innerHTML = stackMode ? stackHtml(filtered) : withTopicHeadings(filtered, htmlArr);
+      if (stackMode) wireStack(filtered);
 
       listEl.querySelectorAll('[data-expand]').forEach(btn => {
         btn.addEventListener('click', () => { expandedWordIds.add(btn.dataset.expand); renderList(); });
@@ -5112,7 +5218,7 @@ svg.icon { width: 20px; height: 20px; stroke: currentColor; stroke-width: 1.8; f
     }
 
     const setWordsView = (mode) => {
-      if (compactView() === (mode === 'compact')) return;
+      if (wordsViewMode() === mode) return;
       state.settings.wordsView = mode;
       expandedWordIds.clear();
       saveLocalStats();
@@ -5120,6 +5226,7 @@ svg.icon { width: 20px; height: 20px; stroke: currentColor; stroke-width: 1.8; f
     };
     container.querySelector('#btnViewCompact').addEventListener('click', () => setWordsView('compact'));
     container.querySelector('#btnViewFull').addEventListener('click', () => setWordsView('full'));
+    container.querySelector('#btnViewStack').addEventListener('click', () => setWordsView('stack'));
     container.querySelector('#inpWordSearch').addEventListener('input', e => {
       wordSearchQuery = e.target.value;
       renderList();
